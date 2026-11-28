@@ -66,10 +66,11 @@ export function useToast(): ToastActions {
   return ctx;
 }
 
-const KIND_STYLE: Record<ToastKind, string> = {
-  success: "border-l-green-600",
-  error: "border-l-red-600",
-  info: "border-l-sky-600",
+// Icon + border tint per kind: the role (alert/status) and the icon carry the kind, not colour alone.
+const KIND_STYLE: Record<ToastKind, { tone: string; icon: string }> = {
+  success: { tone: "border-positive/40 text-positive", icon: "M3.5 8.5l3 3 6-7" },
+  error: { tone: "border-error/45 text-error", icon: "M8 3.5v5.5M8 11.75v.01" },
+  info: { tone: "border-ember-soft/40 text-ember-soft", icon: "M8 7.5V11.5M8 4.75v.01" },
 };
 
 export function Toaster() {
@@ -85,16 +86,20 @@ export function Toaster() {
         <div
           key={t.id}
           role={t.kind === "error" ? "alert" : "status"}
-          className={`pointer-events-auto flex items-start gap-3 rounded-md border border-border border-l-4 bg-surface p-3 text-sm shadow-lg ${KIND_STYLE[t.kind]}`}
+          className={`pointer-events-auto flex items-start gap-3 rounded-2xl border bg-ink-raised/90 p-3.5 text-sm shadow-lg backdrop-blur-md ${KIND_STYLE[t.kind].tone}`}
         >
-          <div className="min-w-0 flex-1 break-words">
+          <svg aria-hidden viewBox="0 0 16 16" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="8" cy="8" r="6.75" strokeWidth="1.25" />
+            <path d={KIND_STYLE[t.kind].icon} />
+          </svg>
+          <div className="min-w-0 flex-1 break-words text-fg">
             <p>{t.text}</p>
             {t.href && (
               <a
                 href={t.href}
                 target="_blank"
                 rel="noreferrer"
-                className="text-sky-600 underline"
+                className="text-ember-soft underline"
               >
                 {t.linkText ?? "View on Solana Explorer"}
               </a>
@@ -104,7 +109,7 @@ export function Toaster() {
             type="button"
             onClick={() => dismiss(t.id)}
             aria-label="Dismiss"
-            className="text-muted hover:text-foreground"
+            className="-m-1 grid size-6 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg"
           >
             ×
           </button>

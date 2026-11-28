@@ -48,7 +48,7 @@ export default function ReceiptsPage() {
       ) : current.list.length === 0 ? (
         <p className="mt-4 text-muted">
           No receipts yet.{" "}
-          <Link href="/" className="text-sky-600 underline">
+          <Link href="/shop" className="text-sky-600 underline">
             Buy the product
           </Link>
         </p>

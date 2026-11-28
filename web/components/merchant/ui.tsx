@@ -2,15 +2,16 @@ import type { ReactNode } from "react";
 import type { PublicKey } from "@solana/web3.js";
 import { addressUrl } from "@/lib/explorer";
 import { shortKey } from "@/lib/format";
+import { buttonClass, INPUT_CLASS } from "@/components/ui/styles";
 
-export const BTN =
-  "rounded border border-border px-3 py-1.5 text-sm font-medium enabled:hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
-export const INPUT = "w-28 rounded border border-border bg-background px-2 py-1.5 text-sm tabular-nums";
+// Mapped onto the ui primitives' styles (components/ui/styles.ts).
+export const BTN = buttonClass({ variant: "outline", size: "sm" });
+export const INPUT = `w-28 ${INPUT_CLASS}`;
 
 export function Card({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-lg border border-border bg-surface p-4 ${className}`}>
-      <h2 className="mb-3 font-semibold">{title}</h2>
+    <section className={`glass rounded-panel p-5 ${className}`}>
+      <h2 className="mb-3 text-lg font-light text-fg">{title}</h2>
       {children}
     </section>
   );

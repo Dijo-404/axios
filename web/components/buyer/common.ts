@@ -2,6 +2,7 @@ import { PublicKey } from "@solana/web3.js";
 import { SendTxError } from "@/hooks/useSendTx";
 import idl from "@/lib/idl/axios.json";
 import type { ReceiptLike } from "@/lib/rebate";
+import { buttonClass } from "@/components/ui/styles";
 
 function envKey(v: string | undefined): PublicKey | null {
   try {
@@ -35,7 +36,6 @@ export function isProgramError(e: unknown, name: string): boolean {
   return e.errorName === name || (code !== undefined && e.message.includes(`0x${code.toString(16)}`));
 }
 
-export const BUTTON =
-  "rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:cursor-not-allowed disabled:opacity-40";
-export const BUTTON_SECONDARY =
-  "rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-background disabled:cursor-not-allowed disabled:opacity-40";
+// Mapped onto the ui Button styles (components/ui/styles.ts).
+export const BUTTON = buttonClass({ variant: "primary" });
+export const BUTTON_SECONDARY = buttonClass({ variant: "outline", size: "sm" });
