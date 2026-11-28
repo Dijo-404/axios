@@ -269,6 +269,121 @@
   color: var(--color-body);
 }
 
+/*
+ * Motion utilities (components/ui motion primitives). Transform and opacity only. Each one is off or instant under
+ * prefers-reduced-motion, and none hides content when JavaScript is off (scripting: enabled gates the hidden state).
+ */
+
+/* RevealText: words rise and fade in once the heading is in view (data-shown is set by the component). */
+@utility reveal-text {
+  & .reveal-word {
+    display: inline-block;
+  }
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    & .reveal-word {
+      opacity: 0;
+      translate: 0 0.4em;
+    }
+    &[data-shown] .reveal-word {
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        opacity 550ms var(--ease-out-expo),
+        translate 550ms var(--ease-out-expo);
+      /* Capped so the last word lands within 800 ms however long the heading is. */
+      transition-delay: calc(var(--reveal-delay, 0ms) + min(var(--i) * 45ms, 250ms));
+    }
+  }
+}
+
+/* Marquee: two identical copies slide left by one copy's width, forever. Pauses on hover. */
+@utility marquee-track {
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+  &:hover {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Soft fade at both ends of a marquee strip. */
+@utility marquee-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+/* Skeleton: a warm block with a sheen sweeping across. Colours follow the surface, so it works inside tones. */
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--color-hairline);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    translate: -100% 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in srgb, var(--color-surface) 55%, transparent) 40%,
+      color-mix(in srgb, var(--color-surface) 75%, var(--color-coral) 5%) 50%,
+      color-mix(in srgb, var(--color-surface) 55%, transparent) 60%,
+      transparent 80%
+    );
+    animation: skeleton-sheen 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      display: none;
+    }
+  }
+}
+
+/* Page enter for (app) client navigations (app/(app)/template.tsx): fade + 8px rise, 250 ms. */
+@utility page-enter {
+  animation: page-enter 250ms var(--ease-out-expo) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Hero tags: stamped onto the headline after first paint. CSS, so it also runs without JavaScript. */
+@utility stamp-in {
+  animation: stamp-in 520ms var(--ease-out-expo) backwards;
+  animation-delay: var(--stamp-delay, 0ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes skeleton-sheen {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+
 @layer base {
   /* Reserve the scrollbar lane so the centred nav does not jump 7px when a page grows past the viewport. */
   html {

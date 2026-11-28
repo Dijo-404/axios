@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { Panel } from "@/components/ui/Panel";
+import { RevealText } from "@/components/ui/RevealText";
 import { SectionLabel } from "@/components/ui/SectionLabel";
+import { Spotlight } from "@/components/ui/Spotlight";
+import { Tilt } from "@/components/ui/Tilt";
 
 /** 03 Agents: the forest band, with a lavender card (Market Watch) and a mint card (Claim Keeper). */
 export function Agents() {
@@ -10,9 +13,9 @@ export function Agents() {
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div>
             <SectionLabel index="03">Agents</SectionLabel>
-            <h2 id="agents-title" className="mt-6 text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.02] tracking-[-0.04em]">
+            <RevealText id="agents-title" className="mt-6 text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.02] tracking-[-0.04em]">
               Two agents. Each one is bounded on-chain.
-            </h2>
+            </RevealText>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-body">
               Neither agent can send money anywhere except the buyer&apos;s account. The language model gets read-only
               tools and no signing key.
@@ -64,23 +67,28 @@ function AgentCard({
   body: string;
   rules: [string, ReactNode][];
 }) {
+  // Signature cards answer the pointer: a slight tilt and a soft light that follows it (mouse only, off when reduced).
   return (
-    <Panel as="article" tone={tone} className="flex flex-col">
-      <p className="label-mono text-muted">{kind}</p>
-      <h3 className="mt-3 font-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none tracking-[-0.04em] text-fg">{name}</h3>
-      <p className="mb-8 mt-5 max-w-lg text-[15px] leading-relaxed text-body">{body}</p>
-      <dl className="mt-auto border-t border-hairline pt-2 text-[15px]">
-        {rules.map(([term, value]) => (
-          <div
-            key={term}
-            className="flex flex-col gap-1 border-b border-hairline py-3 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-          >
-            <dt className="label-mono shrink-0 text-muted">{term}</dt>
-            <dd className="text-fg sm:text-right">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </Panel>
+    <Tilt>
+      <Spotlight className="h-full rounded-feature">
+        <Panel as="article" tone={tone} className="flex h-full flex-col">
+          <p className="label-mono text-muted">{kind}</p>
+          <h3 className="mt-3 font-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none tracking-[-0.04em] text-fg">{name}</h3>
+          <p className="mb-8 mt-5 max-w-lg text-[15px] leading-relaxed text-body">{body}</p>
+          <dl className="mt-auto border-t border-hairline pt-2 text-[15px]">
+            {rules.map(([term, value]) => (
+              <div
+                key={term}
+                className="flex flex-col gap-1 border-b border-hairline py-3 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+              >
+                <dt className="label-mono shrink-0 text-muted">{term}</dt>
+                <dd className="text-fg sm:text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+      </Spotlight>
+    </Tilt>
   );
 }
 

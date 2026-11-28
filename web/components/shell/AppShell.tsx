@@ -13,14 +13,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="frost mx-auto flex max-w-5xl items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5">
           <Logo />
           <nav aria-label="App" className="mx-auto hidden md:block">
-            <AppNav />
+            <AppNav id="nav-desktop" />
           </nav>
           <DevnetBadge className="ml-auto md:ml-0" />
           <WalletButton />
         </div>
         {/* Phones: the links get their own pill under the bar. */}
         <nav aria-label="App" className="frost mx-auto mt-2 flex w-fit max-w-full justify-center overflow-x-auto rounded-full p-1 md:hidden">
-          <AppNav />
+          <AppNav id="nav-phone" />
         </nav>
       </header>
       {children}

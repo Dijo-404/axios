@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/Button";
+import { Magnetic } from "@/components/ui/Magnetic";
 import { Tag } from "@/components/ui/Tag";
 import { cx } from "@/components/ui/styles";
 import { HeroObject } from "./HeroObject";
@@ -15,15 +16,16 @@ export function Hero() {
             <span className="block">Price drops?</span>
             <span className="block">Get it back.</span>
           </h1>
-          {/* Phones: a wrapped row under the headline. md+: the pills overlap the line ends. */}
+          {/* Phones: a wrapped row under the headline. md+: the pills overlap the line ends. They stamp on after first
+              paint (CSS, so the headline, the LCP, is never held back). */}
           <div className="mt-6 flex flex-wrap gap-2 md:contents">
-            <Tag tilt={-6} className="md:absolute md:left-[calc(var(--h)*3.95)] md:top-[calc(var(--h)*0.08)]">
+            <Tag tilt={-6} className="stamp-in [--stamp-delay:250ms] md:absolute md:left-[calc(var(--h)*3.95)] md:top-[calc(var(--h)*0.08)]">
               Rebate reserved on-chain
             </Tag>
-            <Tag tilt={5} tone="coral" className="md:absolute md:left-[calc(var(--h)*4.6)] md:top-[calc(var(--h)*1.12)]">
+            <Tag tilt={5} tone="coral" className="stamp-in [--stamp-delay:370ms] md:absolute md:left-[calc(var(--h)*4.6)] md:top-[calc(var(--h)*1.12)]">
               Solana devnet
             </Tag>
-            <Tag tilt={-3} tone="cream" className="md:absolute md:left-[calc(var(--h)*4.15)] md:top-[calc(var(--h)*2.08)]">
+            <Tag tilt={-3} tone="cream" className="stamp-in [--stamp-delay:490ms] md:absolute md:left-[calc(var(--h)*4.15)] md:top-[calc(var(--h)*2.08)]">
               AI-watched prices
             </Tag>
           </div>
@@ -33,12 +35,16 @@ export function Hero() {
           claim the difference.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Button href="/connect" variant="arrow" size="lg">
-            Launch app
-          </Button>
-          <Button href="#how" variant="secondary" size="lg">
-            How it works
-          </Button>
+          <Magnetic>
+            <Button href="/connect" variant="arrow" size="lg">
+              Launch app
+            </Button>
+          </Magnetic>
+          <Magnetic>
+            <Button href="#how" variant="secondary" size="lg">
+              How it works
+            </Button>
+          </Magnetic>
         </div>
       </div>
       <HeroObject className="mx-auto aspect-[5/6] w-full max-w-[400px] lg:max-w-[520px]" />

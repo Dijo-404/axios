@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Panel } from "@/components/ui/Panel";
+import { RevealText } from "@/components/ui/RevealText";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 
 const s = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -58,9 +59,9 @@ export function PayAnyWay() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
         <div>
           <SectionLabel index="04">Pay any way</SectionLabel>
-          <h2 id="pay-title" className="mt-6 max-w-3xl text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.02] tracking-[-0.04em]">
+          <RevealText id="pay-title" className="mt-6 max-w-3xl text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.02] tracking-[-0.04em]">
             Four ways to pay. Each one is protected.
-          </h2>
+          </RevealText>
         </div>
         <p className="max-w-sm text-[15px] leading-relaxed text-body">
           Every route builds the same purchase instruction, so every checkout reserves the rebate on-chain.
