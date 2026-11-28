@@ -65,8 +65,11 @@ export function ReceiptRow({ pubkey, initial }: { pubkey: PublicKey; initial: Re
   const owed = r.status === "open" && amount > ZERO;
 
   const phase = now !== null && grace !== null ? ringPhase(r, now, grace) : null;
+  // Display only: the cheapest drop in the window whatever the status. bestPoint is for claiming and is null once
+  // the receipt is Settled (NotOpen) or fully paid, which showed "none" next to a settled payout.
+  const lowestPoint = points.list ? lowestInWindow(r, points.list) : null;
   // undefined while the points load: GapBars shows a skeleton.
-  const lowest = points.list ? (lowestInWindow(r, points.list)?.price ?? null) : undefined;
+  const lowest = points.list ? (lowestPoint?.price ?? null) : undefined;
 
   return (
     <li className="card overflow-hidden rounded-card">
@@ -114,8 +117,8 @@ export function ReceiptRow({ pubkey, initial }: { pubkey: PublicKey; initial: Re
                     ? points.error
                       ? `error: ${points.error}`
                       : "…"
-                    : best
-                      ? `#${best.index} · ${formatTusdc(best.price)} · ${best.source === "store" ? "Store" : "Oracle"}`
+                    : lowestPoint
+                      ? `#${lowestPoint.index} · ${formatTusdc(lowestPoint.price)} · ${lowestPoint.source === "store" ? "Store" : "Oracle"}`
                       : "none"}
                 </dd>
               </div>

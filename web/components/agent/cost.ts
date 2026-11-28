@@ -1,5 +1,6 @@
 // Pure rebate-cost helpers for the agent panel (spec § Rebate cost of a price cut). Bigint base units throughout.
 // BigInt(...) not `0n`: web/tsconfig.json targets ES2017, which rejects bigint literals (TS2737).
+import { formatTusdc } from "../../lib/format";
 import { bestPoint, claimable, rebateCost, type PointLike, type ReceiptLike } from "../../lib/rebate";
 
 const ZERO = BigInt(0);
@@ -46,6 +47,17 @@ export function marginalCost(
     if (extra > ZERO) total += extra;
   }
   return total;
+}
+
+/**
+ * The proposal card's headline. Once the checkout price is the proposed price the cut is applied: there is no cut
+ * left to cost, so no cost sentence. Otherwise rebateCost over the receipts, which counts Open, in-window ones only.
+ */
+export function proposalHeadline(p: bigint, price: bigint | null, receipts: ReceiptLike[], now: bigint | null): string {
+  if (price === p) return `Applied: price is ${formatTusdc(p)}`;
+  if (now === null) return `Cutting to ${formatTusdc(p)}: loading receipts…`;
+  const { cost, receiptsAffected: n } = rebateCost(p, receipts, now);
+  return `Cutting to ${formatTusdc(p)} costs ${formatTusdc(cost)} tUSDC across ${n} open receipt${n === 1 ? "" : "s"}`;
 }
 
 /** The logged rationale minus its closing cost sentence (agent/market-watch/policy.ts): the card states the cost live. */

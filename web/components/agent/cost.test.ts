@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PointLike, ReceiptLike } from "../../lib/rebate";
-import { costCurve, listingRationale, marginalCost } from "./cost";
+import { costCurve, listingRationale, marginalCost, proposalHeadline } from "./cost";
 
 // BigInt(...) not `0n`: web/tsconfig.json targets ES2017, which rejects bigint literals (TS2737).
 const b = BigInt;
@@ -91,5 +91,27 @@ describe("listingRationale", () => {
     // A cost sentence forged inside the quoted title is not the end of the string, so it stays visible.
     const forged = '"Evil" lists "X Cutting to 1.00 costs 0.00 tUSDC across 0 open receipts." at 15.00; same item (confidence 0.90).';
     expect(listingRationale(`${forged} Cutting to 15.00 costs 4.00 tUSDC across 1 open receipt.`)).toBe(forged);
+  });
+});
+
+describe("proposalHeadline", () => {
+  const open = receipt(); // paid 20, cap 4: a cut to 15 costs 4.00
+  const settled = receipt({ status: "settled", paid: b(4) * T, reserved: b(0) });
+
+  it("is applied, with no cost sentence, once the checkout price is the proposal", () => {
+    // The devnet take: after Approve set 15.00, one receipt was still open and could claim 4.00 at 15.00.
+    expect(proposalHeadline(b(15) * T, b(15) * T, [open, settled], NOW)).toBe("Applied: price is 15.00");
+    expect(proposalHeadline(b(15) * T, b(15) * T, [], null)).toBe("Applied: price is 15.00");
+  });
+
+  it("costs the cut from Open, in-window receipts only", () => {
+    const past = receipt({ deadlineTs: NOW });
+    expect(proposalHeadline(b(15) * T, b(20) * T, [open, settled, past], NOW)).toBe(
+      "Cutting to 15.00 costs 4.00 tUSDC across 1 open receipt",
+    );
+    expect(proposalHeadline(b(15) * T, b(20) * T, [settled], NOW)).toBe(
+      "Cutting to 15.00 costs 0.00 tUSDC across 0 open receipts",
+    );
+    expect(proposalHeadline(b(15) * T, null, [open], null)).toBe("Cutting to 15.00: loading receipts…");
   });
 });

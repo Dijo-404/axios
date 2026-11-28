@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PointLike, ReceiptLike } from "../../../lib/rebate";
+import { bestPoint, type PointLike, type ReceiptLike } from "../../../lib/rebate";
 import { lowestInWindow, ringPhase, span, windowShare } from "./logic";
 
 const B = (n: number) => BigInt(n);
@@ -52,6 +52,19 @@ describe("lowestInWindow", () => {
     ];
     expect(lowestInWindow(receipt(), points)?.index).toBe(B(2));
     expect(lowestInWindow(receipt(), [point(4, 21_000_000, 1300)])).toBeNull();
+  });
+
+  it("still finds the best point of a settled, fully paid receipt, which bestPoint skips", () => {
+    // The devnet take: buyer 2 paid 20, Claim Keeper claimed 4 against #3, receipt Settled.
+    const settled = receipt({ status: "settled", paid: B(4_000_000), reserved: B(0) });
+    const points = [
+      point(0, 20_000_000, 900),
+      point(1, 16_000_000, 1100),
+      point(2, 20_000_000, 1200),
+      point(3, 15_000_000, 1300),
+    ];
+    expect(bestPoint(settled, points, B(1300), B(30))).toBeNull();
+    expect(lowestInWindow(settled, points)).toMatchObject({ index: B(3), price: B(15_000_000) });
   });
 });
 

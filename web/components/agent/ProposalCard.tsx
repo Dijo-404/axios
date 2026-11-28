@@ -12,7 +12,7 @@ import { rebateCost, type PointLike, type ReceiptLike } from "@/lib/rebate";
 import { buildSetPrice } from "@/lib/tx";
 import { useProgram } from "@/hooks/useProgram";
 import { useSendTx } from "@/hooks/useSendTx";
-import { listingRationale, marginalCost } from "./cost";
+import { listingRationale, marginalCost, proposalHeadline } from "./cost";
 import { ReadAloud } from "@/components/voice/ReadAloud";
 
 /** The newest proposal, re-priced live from on-chain receipts. Approve is the only path from a rival price to a price record. */
@@ -55,8 +55,11 @@ export function ProposalCard({
   const p = BigInt(proposal.new_price);
   // Recomputed live: the logged exposure was right at run time, but receipts may have been claimed or expired since.
   const live = now !== null ? rebateCost(p, receipts, now) : null;
-  const marginal = now !== null && graceSecs !== null ? marginalCost(p, receipts, points, now, graceSecs) : null;
-  const n = live?.receiptsAffected ?? 0;
+  // After Approve the checkout price is the proposal: nothing is left to cut, so no cut to cost.
+  const applied = price === p;
+  const marginal =
+    !applied && now !== null && graceSecs !== null ? marginalCost(p, receipts, points, now, graceSecs) : null;
+  const headline = proposalHeadline(p, price, receipts, now);
   // The logged cost sentence can be stale and repeats the live one above it, so only the listing part is shown.
   const why = listingRationale(proposal.rationale);
 
@@ -102,16 +105,14 @@ export function ProposalCard({
         )}
         <Fact term="Checkout price now" className="col-span-2 sm:col-span-1">
           <span className="num text-3xl tracking-[-0.03em] text-fg">{price === null ? "—" : formatTusdc(price)}</span>
-          <span className="mt-1 block text-sm text-body">tUSDC, until you approve</span>
+          <span className="mt-1 block text-sm text-body">{applied ? "tUSDC, proposal applied" : "tUSDC, until you approve"}</span>
         </Fact>
       </dl>
 
       <Split chart={chart}>
         <Stat label={`Total exposure at ${formatTusdc(p)}`} value={live ? live.cost : null} unit="tUSDC" size="xl" />
         <p className="mt-4 max-w-md font-display text-2xl font-medium leading-tight tracking-[-0.03em] text-fg">
-          {live
-            ? `Cutting to ${formatTusdc(p)} costs ${formatTusdc(live.cost)} tUSDC across ${n} open receipt${n === 1 ? "" : "s"}`
-            : `Cutting to ${formatTusdc(p)}: loading receipts…`}
+          {headline}
         </p>
         {marginal !== null && (
           <p className="mt-2 text-sm text-body">
@@ -124,19 +125,12 @@ export function ProposalCard({
             variant="arrow"
             size="lg"
             onClick={approve}
-            disabled={!merchantMode || busy || price === null || p === price || !productKey}
+            disabled={!merchantMode || busy || price === null || applied || !productKey}
           >
             {busy ? "Approving…" : `Approve: set price to ${formatTusdc(p)}`}
           </Button>
-          {live && (
-            <ReadAloud
-              text={`Cutting to ${formatTusdc(p)} costs ${formatTusdc(live.cost)} tUSDC across ${n} open receipt${n === 1 ? "" : "s"}. ${why}`}
-              disabled={!merchantMode}
-            />
-          )}
-          {price !== null && p === price && (
-            <p className="text-sm text-muted">The price is already {formatTusdc(p)}.</p>
-          )}
+          {(live || applied) && <ReadAloud text={`${headline}. ${why}`} disabled={!merchantMode} />}
+          {applied && <p className="text-sm text-muted">The price is already {formatTusdc(p)}.</p>}
         </div>
       </Split>
     </div>

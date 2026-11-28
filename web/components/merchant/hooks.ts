@@ -27,9 +27,10 @@ export function useNow(step = 1): number {
 /**
  * Runs `load` on mount, whenever `key` changes and on every REFETCH_EVENT.
  * `debounceMs` collapses bursts into one call. The last data stays visible while reloading.
+ * `load` may call `partial` with early data before it resolves.
  */
 export function useFetched<T>(
-  load: () => Promise<T>,
+  load: (partial: (data: T) => void) => Promise<T>,
   key: string,
   debounceMs = 0,
 ): { data: T | null; error: Error | null } {
@@ -44,7 +45,7 @@ export function useFetched<T>(
   useEffect(() => {
     let live = true;
     const timer = setTimeout(() => {
-      loadRef.current().then(
+      loadRef.current((data) => live && setState({ data, error: null })).then(
         (data) => live && setState({ data, error: null }),
         (e) => live && setState((s) => ({ data: s.data, error: e instanceof Error ? e : new Error(String(e)) })),
       );
