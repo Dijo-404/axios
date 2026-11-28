@@ -3,6 +3,7 @@ import { MobileWalletProvider } from '@wallet-ui/react-native-web3js'
 import { PropsWithChildren } from 'react'
 import { AppState } from 'react-native'
 import { AppConfig } from '@/constants/app-config'
+import { RoleProvider } from '@/features/role'
 
 // MWA identity: the wallet shows this name and the icon at uri + icon.
 const identity = { name: AppConfig.name, uri: AppConfig.apiBase, icon: 'icon.png' }
@@ -18,7 +19,7 @@ export function AppProviders({ children }: PropsWithChildren) {
   return (
     <QueryClientProvider client={queryClient}>
       <MobileWalletProvider chain={AppConfig.chain} endpoint={AppConfig.rpc} identity={identity}>
-        {children}
+        <RoleProvider>{children}</RoleProvider>
       </MobileWalletProvider>
     </QueryClientProvider>
   )

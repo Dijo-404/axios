@@ -23,6 +23,15 @@ test('returns the server transaction when it is ours to sign', async () => {
   )
 })
 
+test('sends extra body fields with the account (set-price)', async () => {
+  reply(buyer)
+  await requestTx('https://x', '/api/merchant/set-price', buyer, PROGRAM, { price: '16.00' })
+  expect(global.fetch).toHaveBeenCalledWith(
+    'https://x/api/merchant/set-price',
+    expect.objectContaining({ body: JSON.stringify({ account: buyer.toBase58(), price: '16.00' }) }),
+  )
+})
+
 test('rejects another fee payer or another program', async () => {
   reply(Keypair.generate().publicKey)
   await expect(requestTx('https://x', '/p', buyer, PROGRAM)).rejects.toThrow('another fee payer')

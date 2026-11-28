@@ -7,6 +7,17 @@ export function formatTusdc(base: bigint): string {
   return `${base < 0n ? '-' : ''}${abs / 1_000_000n}.${cents}`
 }
 
+/**
+ * A set-price input: tUSDC above 0 with at most 2 decimals, up to 1,000,000, in base units; null otherwise.
+ * The same rule /api/merchant/set-price applies, so a bad entry never reaches the server.
+ */
+export function parsePrice(text: string): bigint | null {
+  const m = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(text.trim())
+  if (!m) return null
+  const base = BigInt(m[1]) * 1_000_000n + BigInt((m[2] ?? '').padEnd(2, '0')) * 10_000n
+  return base > 0n && base <= 1_000_000_000_000n ? base : null
+}
+
 /** "AbCd…WxYz" */
 export function shortKey(key: { toBase58(): string } | string, n = 4): string {
   const s = typeof key === 'string' ? key : key.toBase58()
