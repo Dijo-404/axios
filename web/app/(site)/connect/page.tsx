@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion, useSpring } from "motion/react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { MERCHANT } from "@/components/buyer/common";
@@ -34,59 +36,91 @@ export default function ConnectPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-16 sm:py-24">
-      <Panel as="div" ticks className="w-full max-w-md">
-        <div className="sm:p-3">
-          <DevnetBadge />
-          <h1 className="mt-6 text-4xl text-fg sm:text-5xl">Connect a wallet</h1>
-          <p className="mt-4 text-body">
-            Phantom, Solflare or Backpack on Solana devnet. The merchant&apos;s wallet opens the dashboard; any other
-            wallet opens the shop.
-          </p>
-
-          {!wallet ? (
-            <Button
-              size="lg"
-              className="mt-7 w-full"
-              disabled={connecting}
-              onClick={() => {
-                setRequested(true);
-                setVisible(true);
-              }}
-            >
-              {connecting ? "Connecting…" : "Connect wallet"}
-            </Button>
-          ) : requested ? (
-            <p role="status" className="mt-7 text-fg">
-              {roleKnown ? `Opening ${home === "/merchant" ? "the merchant dashboard" : "the shop"}…` : "Checking the wallet's role…"}
+      <TiltCard>
+        <Panel as="div" ticks>
+          <div className="p-2 sm:p-5">
+            <DevnetBadge />
+            <h1 className="mt-8 text-5xl tracking-[-0.04em] sm:text-[3.5rem]">Connect a wallet</h1>
+            <p className="mt-4 text-[17px] leading-relaxed">
+              Buy with a price-drop guarantee, or open the dashboard if this is the merchant&apos;s wallet.
             </p>
-          ) : (
-            <>
-              <p className="mt-7 text-sm text-muted">
-                Connected as <span className="num text-fg">{shortKey(wallet)}</span>
-                {home === "/merchant" && " (merchant authority)"}
-              </p>
-              <div className="mt-3 grid gap-2">
-                <Button href="/shop" size="lg" variant={home === "/shop" ? "arrow" : "secondary"}>
-                  Open shop
-                </Button>
-                <Button href="/merchant" size="lg" variant={home === "/merchant" ? "arrow" : "secondary"}>
-                  Merchant dashboard
-                </Button>
-              </div>
-              <Button variant="ghost" size="sm" className="mt-3" onClick={() => void disconnect()}>
-                Use another wallet
-              </Button>
-            </>
-          )}
 
-          <div className="tone-peach mt-8 rounded-2xl p-4 text-sm">
-            <p className="label-mono text-fg">Prefer Pollar?</p>
-            <p className="mt-2">
-              The shop has a Pay with Pollar button: sign in with your Solana wallet through Pollar and pay from there.
+            {!wallet ? (
+              <Button
+                size="lg"
+                className="mt-8 w-full"
+                disabled={connecting}
+                onClick={() => {
+                  setRequested(true);
+                  setVisible(true);
+                }}
+              >
+                {connecting ? "Connecting…" : "Connect wallet"}
+              </Button>
+            ) : requested ? (
+              <p role="status" className="mt-8 flex items-center gap-3 rounded-input bg-surface-card px-4 py-3.5 text-fg">
+                <span aria-hidden className="size-2 animate-pulse rounded-full bg-coral motion-reduce:animate-none" />
+                {roleKnown
+                  ? `Opening ${home === "/merchant" ? "the merchant dashboard" : "the shop"}…`
+                  : "Checking the wallet's role…"}
+              </p>
+            ) : (
+              <>
+                <p className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                  <span aria-hidden className="size-2 rounded-full bg-positive" />
+                  Connected as <span className="num text-fg">{shortKey(wallet)}</span>
+                  {home === "/merchant" && " (merchant authority)"}
+                </p>
+                <div className="mt-4 grid gap-2.5">
+                  <Button href="/shop" size="lg" variant="arrow" className="w-full">
+                    Open shop
+                  </Button>
+                  <Button href="/merchant" size="lg" variant="arrow" className="w-full">
+                    Merchant dashboard
+                  </Button>
+                </div>
+                <Button variant="ghost" size="sm" className="mt-3 -ml-3" onClick={() => void disconnect()}>
+                  Use another wallet
+                </Button>
+              </>
+            )}
+
+            <p className="mt-6 border-t border-hairline pt-5 text-center text-sm text-muted">
+              or{" "}
+              <Link href="/shop" className="text-fg underline">
+                pay with Pollar on the shop page
+              </Link>
             </p>
           </div>
-        </div>
-      </Panel>
+        </Panel>
+      </TiltCard>
     </main>
+  );
+}
+
+const SPRING = { stiffness: 140, damping: 18, mass: 0.6 };
+const MAX_TILT = 5; // degrees at the card's edge
+
+/** Subtle CSS 3D tilt that follows a mouse pointer. Off for touch and under reduced motion. */
+function TiltCard({ children }: { children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const rotateX = useSpring(0, SPRING);
+  const rotateY = useSpring(0, SPRING);
+
+  function move(e: PointerEvent<HTMLDivElement>) {
+    if (reduce || e.pointerType !== "mouse") return;
+    const box = e.currentTarget.getBoundingClientRect();
+    rotateY.set(((e.clientX - box.left) / box.width - 0.5) * 2 * MAX_TILT);
+    rotateX.set(-((e.clientY - box.top) / box.height - 0.5) * 2 * MAX_TILT);
+  }
+  function leave() {
+    rotateX.set(0);
+    rotateY.set(0);
+  }
+
+  return (
+    <div className="w-full max-w-[30rem] [perspective:1200px]" onPointerMove={move} onPointerLeave={leave}>
+      <motion.div style={{ rotateX, rotateY }}>{children}</motion.div>
+    </div>
   );
 }

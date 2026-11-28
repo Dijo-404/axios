@@ -22,13 +22,30 @@ export default function PayQr({ product }: { product: string }) {
 
   if (!qr) return null;
   return (
-    <section className="mt-6 flex flex-col items-center gap-2 rounded-lg border border-border bg-surface p-6 text-center">
+    <section
+      aria-labelledby="pay-qr"
+      className="tone-peach flex flex-col gap-6 rounded-feature p-6 sm:flex-row sm:items-center sm:p-8"
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- local data: URL, nothing for next/image to optimize */}
-      <img src={qr.src} alt="Solana Pay QR code: buy with a phone wallet" width={240} height={240} />
-      <p className="text-sm text-muted">Scan with a Solana wallet on devnet</p>
-      <a href={qr.uri} className="text-sm font-medium underline">
-        Open in wallet
-      </a>
+      <img
+        src={qr.src}
+        alt="Solana Pay QR code: buy with a phone wallet"
+        width={240}
+        height={240}
+        className="size-44 shrink-0 self-center rounded-media bg-white p-3 sm:size-40"
+      />
+      <div>
+        <h3 id="pay-qr" className="font-display text-2xl tracking-[-0.03em]">
+          Solana Pay
+        </h3>
+        <p className="mt-2 text-sm">
+          Scan with a Solana wallet on devnet. Your phone wallet signs the same purchase, with the same rebate reserved.
+        </p>
+        <a href={qr.uri} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-fg underline">
+          Open in wallet
+          <span aria-hidden>↗</span>
+        </a>
+      </div>
     </section>
   );
 }
