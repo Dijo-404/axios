@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useMemo, type ReactNode } from "react";
-import { useReducedMotion } from "motion/react";
-import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Sparkline } from "@/components/charts/Sparkline";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatTusdc } from "@/lib/format";
 import type { PointLike } from "@/lib/rebate";
-import { clock, DRAW_MS, GRID, INK, TICK, TOOLTIP, tusdc } from "./chart";
+import { toTusdc } from "@/lib/viz/merchant";
+import { clock } from "./logic";
 
 type Row = { i: number; t: number; price: number; now?: true };
 
@@ -15,9 +15,9 @@ const day = (secs: number) => new Date(secs * 1000).toDateString();
 const shortDate = (secs: number) => new Date(secs * 1000).toLocaleDateString([], { day: "numeric", month: "short" });
 
 /**
- * Step sparkline of the product's price from its listing point to now (one series, ink), with a hairline at the
- * listing price. The x axis is the order of the price points, not time: a drop minutes ago would otherwise be a
- * sliver at the end of a day-long line. Times are in the end ticks, the tooltip and the screen-reader summary.
+ * Step sparkline of the product's price from its listing point to now: the shared Sparkline (ink, the latest point in
+ * coral) with the first and last times under it. The x axis is the order of the price points, not time: a drop
+ * minutes ago would otherwise be a sliver at the end of a day-long line. Times are in the end labels and the screen-reader summary.
  * `now` should be coarse (whole minutes) so the chart is not rebuilt every second.
  */
 export function PriceSpark({
@@ -35,14 +35,13 @@ export function PriceSpark({
   now: number | null;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
   const titleId = useId();
   // Stable rows: recharts restarts its draw-in whenever `data` is a new array.
   const data = useMemo(() => {
     if (!points?.length) return null;
-    const rows: Row[] = points.map((p, i) => ({ i, t: Number(p.ts), price: tusdc(p.price) }));
+    const rows: Row[] = points.map((p, i) => ({ i, t: Number(p.ts), price: toTusdc(p.price) }));
     // Extend the last step to now, at the price on screen.
-    if (now !== null && now > rows[rows.length - 1].t) rows.push({ i: rows.length, t: now, price: tusdc(price), now: true });
+    if (now !== null && now > rows[rows.length - 1].t) rows.push({ i: rows.length, t: now, price: toTusdc(price), now: true });
     return rows;
   }, [points, now, price]);
 
@@ -74,10 +73,7 @@ export function PriceSpark({
 
   const listed = points[0];
   const last = data.length - 1;
-  const prices = data.map((d) => d.price);
-  const lo = Math.min(...prices);
-  const hi = Math.max(...prices);
-  const pad = Math.max((hi - lo) * 0.2, hi * 0.04);
+  const spark = data.map((d) => ({ x: d.i, y: d.price }));
   const label = (i: number) => {
     const row = data[i];
     if (!row) return "";
@@ -103,61 +99,12 @@ export function PriceSpark({
     `Now ${formatTusdc(price)} tUSDC.`;
 
   return frame(
-    <div aria-hidden className="mt-2 h-16 w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 6, right: 6, bottom: 0, left: 6 }} accessibilityLayer={false}>
-          <XAxis
-            dataKey="i"
-            type="number"
-            domain={[0, Math.max(last, 1)]}
-            ticks={last > 0 ? [0, last] : [0]}
-            interval={0}
-            height={18}
-            tickLine={false}
-            axisLine={{ stroke: GRID }}
-            // Edge ticks anchor inward, so neither label is clipped.
-            tick={({ x, y, payload, index }) => (
-              <text x={Number(x)} y={Number(y) + 10} textAnchor={index === 0 ? "start" : "end"} {...TICK}>
-                {label(Number(payload.value))}
-              </text>
-            )}
-          />
-          <YAxis hide domain={[lo - pad, hi + pad]} />
-          <ReferenceLine y={tusdc(listed.price)} stroke={GRID} />
-          <Tooltip
-            cursor={{ stroke: GRID }}
-            contentStyle={TOOLTIP}
-            itemStyle={{ color: INK, padding: 0 }}
-            labelStyle={{ color: "#6A6A6A", marginBottom: 2 }}
-            separator=""
-            labelFormatter={(i) => {
-              const row = data[Number(i)];
-              if (!row) return "";
-              if (row.now) return "Now";
-              return now !== null && day(row.t) === day(now) ? clock(row.t) : `${shortDate(row.t)}, ${clock(row.t)}`;
-            }}
-            formatter={(v) => [`${Number(v).toFixed(2)} tUSDC`, ""]}
-          />
-          <Line
-            type="stepAfter"
-            dataKey="price"
-            stroke={INK}
-            strokeWidth={2}
-            strokeLinejoin="round"
-            dot={(p: { cx?: number; cy?: number; index?: number }) =>
-              p.index === last ? (
-                <circle key="end" cx={p.cx} cy={p.cy} r={4} fill={INK} stroke="#FFFFFF" strokeWidth={2} />
-              ) : (
-                <g key={p.index} />
-              )
-            }
-            activeDot={{ r: 4, fill: INK, stroke: "#FFFFFF", strokeWidth: 2 }}
-            isAnimationActive={!reduce}
-            animationDuration={DRAW_MS}
-            animationEasing="ease-out"
-          />
-        </LineChart>
-      </ResponsiveContainer>
+    <div aria-hidden className="mt-2">
+      <Sparkline data={spark} step className="h-16 w-full" />
+      <div className="flex justify-between border-t border-hairline-strong pt-1 font-mono text-[11px] text-muted">
+        <span>{label(0)}</span>
+        {last > 0 && <span>{label(last)}</span>}
+      </div>
     </div>,
     caption,
     summary,

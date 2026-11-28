@@ -55,8 +55,11 @@ export function ProgressRing({
       </svg>
       <div className="absolute inset-0 grid place-items-center px-4 text-center">
         <div>
-          <div className="font-mono text-[2rem] leading-none tracking-[-0.04em] text-fg">{centre}</div>
-          {caption && <div className="mt-1.5 text-xs text-muted">{caption}</div>}
+          {/* 32px at the default 176px size, scaled with the ring so a smaller ring keeps its numbers inside. */}
+          <div className="font-mono leading-none tracking-[-0.04em] text-fg" style={{ fontSize: size / 5.5 }}>
+            {centre}
+          </div>
+          {caption && <div className="mx-auto mt-1.5 max-w-[12ch] text-xs leading-tight text-muted">{caption}</div>}
         </div>
       </div>
     </div>

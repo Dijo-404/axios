@@ -2,6 +2,10 @@
 import { formatCountdown } from "../../../lib/format";
 import type { PointLike, ReceiptLike } from "../../../lib/rebate";
 
+/** 24 h clock with seconds, e.g. "16:52:10". */
+export const clock = (unixSecs: number) =>
+  new Date(unixSecs * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+
 /** "30 s", "10 min", "1 min 30 s", "2 h", "1 h 5 min". */
 export function span(secs: number): string {
   const s = Math.max(0, Math.round(secs));

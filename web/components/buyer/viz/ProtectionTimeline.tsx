@@ -3,8 +3,7 @@
 import { useId, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { EASE } from "@/components/ui/styles";
-import { clock } from "./chart";
-import { span, windowShare } from "./logic";
+import { clock, span, windowShare } from "./logic";
 
 /**
  * "If you buy now": buy, the protection window closing, the claim period ending, as a track with live clock times.
