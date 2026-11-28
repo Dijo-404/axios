@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  program:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read toolchain pins from Anchor.toml
+        run: |
+          echo "ANCHOR_VERSION=$(grep '^anchor_version' Anchor.toml | cut -d'"' -f2)" >> "$GITHUB_ENV"
+          echo "SOLANA_VERSION=$(grep '^solana_version' Anchor.toml | cut -d'"' -f2)" >> "$GITHUB_ENV"
+
+      # ~/.cache/solana holds platform-tools, whose version anchor picks, so the key includes it too.
+      - name: Cache Solana and platform-tools
+        id: solana-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/solana/install
+            ~/.cache/solana
+          key: solana-${{ runner.os }}-${{ env.SOLANA_VERSION }}-anchor-${{ env.ANCHOR_VERSION }}
+
+      - name: Install Solana ${{ env.SOLANA_VERSION }}
+        if: steps.solana-cache.outputs.cache-hit != 'true'
+        run: |
+          case "$SOLANA_VERSION" in
+            1.[0-9].*|1.1[0-7].*) host=release.solana.com ;;
+            *) host=release.anza.xyz ;;
+          esac
+          sh -c "$(curl -sSfL "https://$host/v$SOLANA_VERSION/install")"
+
+      - name: Add Solana to PATH
+        run: echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Anchor CLI
+        id: anchor-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/anchor
+          key: anchor-cli-${{ runner.os }}-${{ env.ANCHOR_VERSION }}
+
+      # Built outside the repo so the runner's stable Rust compiles the CLI, not the program's pin.
+      - name: Install Anchor ${{ env.ANCHOR_VERSION }}
+        if: steps.anchor-cache.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: cargo install --git https://github.com/otter-sec/anchor --tag "v$ANCHOR_VERSION" anchor-cli --locked
+
+      - name: Show toolchain
+        run: |
+          solana --version
+          anchor --version
+
+      # cache-bin: false, or rust-cache's post step deletes ~/.cargo/bin/anchor before the Anchor cache saves it.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: false
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build program and check IDL drift
+        run: pnpm idl:check
+        env:
+          # cargo-build-sbf downloads platform-tools from GitHub releases on a cache miss.
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # anchor test rebuilds incrementally, then runs Anchor.toml [scripts] test = cargo test:
+      # the unit tests and the LiteSVM suite against target/deploy/axios.so from the step above.
+      - name: Program tests
+        run: pnpm test
+
+  web:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_RPC_URL: https://api.devnet.solana.com
+      NEXT_PUBLIC_MINT: "11111111111111111111111111111111"
+      NEXT_PUBLIC_MERCHANT: "11111111111111111111111111111111"
+      NEXT_PUBLIC_PRODUCT: "11111111111111111111111111111111"
+      NEXT_PUBLIC_KEEPER_PUBKEY: "11111111111111111111111111111111"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read program id from .env.example
+        run: grep '^NEXT_PUBLIC_PROGRAM_ID=' .env.example >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Web unit tests
+        run: pnpm --filter web run test --passWithNoTests
+
+      - name: Next.js production build
+        run: pnpm --filter web build
