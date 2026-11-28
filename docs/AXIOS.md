@@ -1,6 +1,6 @@
-# Axios v2 — Technical Spec
+# Axios — Technical Spec
 
-28 Nov 2026 · Dev3pack Global Hackathon (Solana, devnet) · save as `docs/AXIOS_V2.md`
+28 Nov 2026 · Dev3pack Global Hackathon (Solana, devnet) · save as `docs/AXIOS.md`
 
 ## Pitch and what changed from v1
 
@@ -460,11 +460,11 @@ Credit [RIP (Remorse Insurance Protocol)](https://ethglobal.com/showcase/rip-66u
 
 ## Prompt to paste into Claude Code
 
-Export this doc as Markdown to `docs/AXIOS_V2.md` in an empty repo. Run `git init`, open Claude Code, switch to Plan Mode, and paste:
+Export this doc as Markdown to `docs/AXIOS.md` in an empty repo. Run `git init`, open Claude Code, switch to Plan Mode, and paste:
 
 ```text
-You are building Axios v2, a Solana devnet app with two bounded agents, from scratch in this repo.
-Read docs/AXIOS_V2.md completely before planning. It is the frozen spec: do not reopen scope.
+You are building Axios, a Solana devnet app with two bounded agents, from scratch in this repo.
+Read docs/AXIOS.md completely before planning. It is the frozen spec: do not reopen scope.
 
 Hard rules:
 1. Plan Mode first. Produce a plan that follows milestones M0-M8, names every file, and wait for my approval.

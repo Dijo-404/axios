@@ -1,6 +1,6 @@
-# Axios v2
+# Axios
 
-A price-drop guarantee enforced by a Solana program (Dev3pack Global Hackathon, devnet). Spec: [docs/AXIOS_V2.md](docs/AXIOS_V2.md). Work tracker: issue #1.
+A price-drop guarantee enforced by a Solana program (Dev3pack Global Hackathon, devnet). Spec: [docs/AXIOS.md](docs/AXIOS.md). Work tracker: issue #1.
 
 <!-- section:cutoff -->
 _TODO_
@@ -48,7 +48,7 @@ For every sale made through Axios, the program guarantees funding, payout math, 
 
 The program guarantees funding, the payout math, the cap, replay protection and expiry for every sale made through Axios's checkout. It cannot see cheaper sales the store makes elsewhere: those reach the program only through a Market Watch attestation, and the agent's same-item judgment is the remaining trust assumption.
 
-Full threat model: [docs/AXIOS_V2.md](docs/AXIOS_V2.md#threat-model).
+Full threat model: [docs/AXIOS.md](docs/AXIOS.md#threat-model).
 <!-- /section:trust -->
 
 <!-- section:agents -->
