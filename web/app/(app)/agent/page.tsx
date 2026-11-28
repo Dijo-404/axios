@@ -21,6 +21,8 @@ import { ProposalCard } from "@/components/agent/ProposalCard";
 import { RunLog } from "@/components/agent/RunLog";
 import { RunNowButton } from "@/components/agent/RunNowButton";
 import { costCurve } from "@/components/agent/cost";
+import { Panel } from "@/components/ui/Panel";
+import { StatusChip } from "@/components/ui/StatusChip";
 
 function envKey(v: string | undefined): PublicKey | null {
   try {
@@ -64,9 +66,12 @@ export default function AgentPage() {
   }, []);
 
   // Receipts and points reload whenever the live Merchant or Product changes (buy, claim, set_price, attest).
-  const [chain, setChain] = useState<{ loaded: boolean; receipts: ReceiptLike[]; points: PointLike[]; error: string | null }>(
-    { loaded: false, receipts: [], points: [], error: null },
-  );
+  const [chain, setChain] = useState<{
+    loaded: boolean;
+    receipts: ReceiptLike[];
+    points: PointLike[];
+    error: string | null;
+  }>({ loaded: false, receipts: [], points: [], error: null });
   useEffect(() => {
     if (!PRODUCT) return;
     let live = true;
@@ -128,36 +133,34 @@ export default function AgentPage() {
   const proposed = proposalRun?.decision.proposal ? BigInt(proposalRun.decision.proposal.new_price) : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Market Watch</h1>
-        <p className="text-sm text-muted">
-          The agent reads listings and suggests. Only your signature changes the checkout price.
-        </p>
-        <p className="text-sm">
-          {merchantMode ? (
-            <span className="font-medium text-green-700">Merchant mode</span>
-          ) : (
-            <span className="text-muted">Read-only: connect the merchant authority wallet to act.</span>
-          )}
-        </p>
-        {(!MERCHANT || !PRODUCT) && (
-          <p className="text-sm text-red-600">Set NEXT_PUBLIC_MERCHANT and NEXT_PUBLIC_PRODUCT to load on-chain data.</p>
-        )}
-        {(merchant.error || product.error || chain.error) && (
-          <p className="text-sm text-red-600">
-            Chain read failed: {merchant.error?.message ?? product.error?.message ?? chain.error}
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-10 sm:py-12">
+      <header className="mb-2 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 className="text-4xl tracking-[-0.04em] sm:text-5xl">Market Watch</h1>
+            {merchantMode && <StatusChip status="active">Merchant mode</StatusChip>}
+          </div>
+          <p className="max-w-md text-body">
+            The agent reads listings and suggests. Only your signature changes the checkout price.
           </p>
-        )}
+          {!merchantMode && (
+            <p className="text-sm text-muted">Read-only: connect the merchant authority wallet to act.</p>
+          )}
+          {(!MERCHANT || !PRODUCT) && (
+            <p className="text-sm text-error">
+              Set NEXT_PUBLIC_MERCHANT and NEXT_PUBLIC_PRODUCT to load on-chain data.
+            </p>
+          )}
+          {(merchant.error || product.error || chain.error) && (
+            <p className="text-sm text-error">
+              Chain read failed: {merchant.error?.message ?? product.error?.message ?? chain.error}
+            </p>
+          )}
+        </div>
+        <RunNowButton merchantMode={merchantMode} onRuns={onRuns} />
       </header>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Run now</h2>
-        <RunNowButton merchantMode={merchantMode} onRuns={onRuns} />
-      </section>
-
-      <section className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4">
-        <h2 className="text-lg font-semibold">Proposal</h2>
+      <Panel tone="lavender" title="Proposal">
         <ProposalCard
           run={proposalRun}
           productKey={PRODUCT}
@@ -167,24 +170,22 @@ export default function AgentPage() {
           now={liveNow}
           graceSecs={graceSecs}
           merchantMode={merchantMode}
+          chart={<CostChart curve={curve} proposed={proposed} />}
         />
-        <CostChart curve={curve} proposed={proposed} />
-      </section>
+      </Panel>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Agent policy</h2>
+      <Panel title="Agent policy" className="mt-4">
         <PolicyCard merchant={MERCHANT} merchantMode={merchantMode} />
-      </section>
+      </Panel>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Run log</h2>
+      <Panel title="Run log">
         {log.error && (
-          <p className="text-sm text-muted">
+          <p className="mb-5 text-sm text-muted">
             Run log: {log.error}. Showing this session&apos;s Run now results only.
           </p>
         )}
         <RunLog runs={runs} evidenceBaseUrl={evidenceBase} />
-      </section>
+      </Panel>
     </main>
   );
 }
