@@ -3,6 +3,7 @@
 import { Checkout } from "@/components/buyer/Checkout";
 import { PRODUCT } from "@/components/buyer/common";
 import PayQr from "@/components/buyer/PayQr";
+import PollarCheckout from "@/components/buyer/PollarCheckout";
 import { ProductCard } from "@/components/buyer/ProductCard";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
@@ -22,6 +23,7 @@ export default function ProductPage() {
           <Checkout productKey={PRODUCT} product={product.data} />
           {/* solana-pay: <PayQr /> */}
           <PayQr product={process.env.NEXT_PUBLIC_PRODUCT!} />
+          <PollarCheckout product={process.env.NEXT_PUBLIC_PRODUCT!} />
         </>
       ) : (
         <p className="text-muted">
