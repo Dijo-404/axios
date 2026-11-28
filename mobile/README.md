@@ -83,6 +83,8 @@ npm run lint:check
 
 ## Build the release APK
 
+These steps sign with Expo's debug keystore. The published APK is re-signed with the app's private release key (not in the repo), so only it matches `assetlinks.json`; a locally built APK installs and runs, but wallets show it as unverified.
+
 ```bash
 cd mobile
 npx expo prebuild --platform android

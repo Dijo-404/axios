@@ -13,7 +13,7 @@ Axios is a price-drop guarantee enforced by a Solana program. If the store sells
 
 Demo numbers (tUSDC, 6 decimals): the buyer pays 20, a 20% cap reserves 4 in the merchant vault, the store cuts the price to 16, and the buyer claims 4. A second claim fails. A store that cuts to 16 and immediately restores 20 still owes 4.
 
-Live app: https://axios-xi-seven.vercel.app · Demo video (2:00): TBD · Program id and addresses: see the Addresses section.
+Live app: https://axios-xi-seven.vercel.app · Demo video (2:00): TBD · Program id and addresses: see [Devnet deployment](#devnet-deployment).
 
 **Install the Android app:** download [`axios-seeker.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.0.0/axios-seeker.apk) ([release page](https://github.com/Dijo-404/axios/releases/tag/seeker-v1.0.0)). Steps in [Seeker app](#seeker-app-android).
 <!-- /section:story -->
@@ -183,7 +183,7 @@ Status: live on production. Tested on 28 Nov in Chrome with Phantom (see What's 
 
 **What it does.** The buyer side of Axios as a native Android app ([`mobile/`](mobile/)):
 
-- Connect with Mobile Wallet Adapter on `solana:devnet`. MWA `signAndSendTransactions` signs and sends Buy (from `/api/pay`) and Claim (from `/api/actions/claim`), the same server routes the website, the Blink and the Solana Pay QR use.
+- Connect with Mobile Wallet Adapter on `solana:devnet`. MWA `signAndSendTransactions` signs and sends Buy (from `/api/pay/<product>`) and Claim (from `/api/actions/claim/<receipt>`), the same server routes the website, the Blink and the Solana Pay QR use.
 - **Scan to pay**: the camera (`expo-camera`) reads the Solana Pay QR on the web shop.
 - **My receipts**: each receipt with what you can claim now, and a Claim button.
 - A local notification when a price drop makes a rebate claimable.
