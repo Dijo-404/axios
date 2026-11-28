@@ -21,6 +21,10 @@ export const color = {
   ochreTint: '#F9EAC6',
   coralTint: '#FFE7DB',
   peach: '#FFB084',
+  /** Featured panel (the merchant vault); white text on it. */
+  teal: '#1A3A3A',
+  /** AI / Market Watch; ink text on it. */
+  lavender: '#B8A4ED',
   positive: '#15803D',
   error: '#B30000',
   onDark: '#FFFFFF',

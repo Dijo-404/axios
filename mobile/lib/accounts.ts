@@ -13,6 +13,7 @@ type Kind = keyof typeof DISCRIMINATOR
 
 export const RECEIPT_SIZE = 202
 export const POINT_SIZE = 130
+export const RECEIPT_MERCHANT_OFFSET = 8
 export const RECEIPT_BUYER_OFFSET = 72
 export const POINT_PRODUCT_OFFSET = 8
 
@@ -50,6 +51,16 @@ export type Product = {
   active: boolean
 }
 
+export type Merchant = {
+  authority: PublicKey
+  mint: PublicKey
+  vault: PublicKey
+  proceeds: PublicKey
+  reserved: bigint
+  totalPaid: bigint
+  claimGraceSecs: bigint
+}
+
 export type Receipt = ReceiptLike & { merchant: PublicKey; product: PublicKey; buyer: PublicKey }
 export type PricePoint = PointLike & { product: PublicKey }
 
@@ -75,8 +86,17 @@ export function decodeProduct(data: ArrayBufferView): Product {
   }
 }
 
-export function decodeMerchantGraceSecs(data: ArrayBufferView): bigint {
-  return reader(data, 'Merchant').i64(152)
+export function decodeMerchant(data: ArrayBufferView): Merchant {
+  const r = reader(data, 'Merchant')
+  return {
+    authority: r.key(8),
+    mint: r.key(40),
+    vault: r.key(72),
+    proceeds: r.key(104),
+    reserved: r.u64(136),
+    totalPaid: r.u64(144),
+    claimGraceSecs: r.i64(152),
+  }
 }
 
 export function decodeReceipt(data: ArrayBufferView): Receipt {
@@ -106,11 +126,11 @@ export async function fetchProduct(connection: Connection, key: PublicKey): Prom
   return info ? decodeProduct(info.data) : null
 }
 
-/** Every Receipt whose buyer is `buyer` (memcmp on the buyer field). */
-export async function fetchReceiptsByBuyer(connection: Connection, programId: PublicKey, buyer: PublicKey) {
+/** Every Receipt whose key at `offset` (RECEIPT_BUYER_OFFSET or RECEIPT_MERCHANT_OFFSET) is `key`. */
+export async function fetchReceipts(connection: Connection, programId: PublicKey, offset: number, key: PublicKey) {
   const accounts = await connection.getProgramAccounts(programId, {
     commitment: 'confirmed',
-    filters: [{ dataSize: RECEIPT_SIZE }, { memcmp: { offset: RECEIPT_BUYER_OFFSET, bytes: buyer.toBase58() } }],
+    filters: [{ dataSize: RECEIPT_SIZE }, { memcmp: { offset, bytes: key.toBase58() } }],
   })
   return accounts.map((a) => ({ key: a.pubkey, receipt: decodeReceipt(a.account.data) }))
 }

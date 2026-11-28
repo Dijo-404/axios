@@ -13,6 +13,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { color, font, radius } from '@/constants/theme'
+import { useRole } from '@/features/role'
 import { shortKey } from '@/lib/format'
 import { formatError } from '@/utils/format-error'
 
@@ -42,13 +43,34 @@ function TopBar() {
     <View style={s.topBar}>
       <View style={s.brand} accessible accessibilityRole="header" accessibilityLabel="Axios">
         <View style={s.dot} />
-        <Text style={s.brandText}>axios</Text>
+        <Text style={s.brandText} numberOfLines={1}>
+          axios
+        </Text>
       </View>
+      <RoleChip />
       <View style={s.devnet}>
         <Text style={s.devnetText}>DEVNET</Text>
       </View>
       <WalletChip />
     </View>
+  )
+}
+
+/** Header control for the role picked at first launch: reopens the picker. */
+function RoleChip() {
+  const { role, change } = useRole()
+  if (!role) return null
+  const label = role === 'merchant' ? 'Merchant' : 'Buyer'
+  return (
+    <Pressable
+      onPress={change}
+      accessibilityRole="button"
+      accessibilityLabel={`Role: ${label}. Change role`}
+      android_ripple={{ color: 'rgba(10,10,10,0.08)' }}
+      style={s.roleChip}
+    >
+      <Text style={s.roleText}>{label} ▾</Text>
+    </Pressable>
   )
 }
 
@@ -156,10 +178,11 @@ export function StatusChip({ status }: { status: keyof typeof CHIP }) {
   )
 }
 
-export function Link({ title, url }: { title: string; url: string }) {
+/** `tint` for a link on a signature card, where coral-oxide text would fall below AA. */
+export function Link({ title, url, tint }: { title: string; url: string; tint?: string }) {
   return (
     <Pressable onPress={() => void Linking.openURL(url)} accessibilityRole="link" hitSlop={12} style={s.link}>
-      <Text style={s.linkText}>{title} ↗</Text>
+      <Text style={[s.linkText, tint ? { color: tint } : null]}>{title} ↗</Text>
     </Pressable>
   )
 }
@@ -180,7 +203,7 @@ export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.cream },
   content: { paddingHorizontal: 20, paddingBottom: 120, gap: 20 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8, paddingBottom: 4 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 'auto' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 'auto', flexShrink: 1 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.coral },
   brandText: { fontSize: 22, fontWeight: '500', letterSpacing: -0.8, color: color.ink },
   devnet: { backgroundColor: color.ochreTint, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
@@ -195,6 +218,29 @@ export const s = StyleSheet.create({
     overflow: 'hidden',
   },
   walletText: { color: color.onDark, fontSize: 14, fontWeight: '500' },
+  roleChip: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: color.hairlineStrong,
+    backgroundColor: color.card,
+    overflow: 'hidden',
+  },
+  roleText: { color: color.ink, fontSize: 14, fontWeight: '500' },
+  input: {
+    minHeight: 52,
+    flex: 1,
+    borderRadius: radius.input,
+    borderWidth: 1,
+    borderColor: color.hairlineStrong,
+    backgroundColor: color.card,
+    paddingHorizontal: 16,
+    fontFamily: font.mono,
+    fontSize: 18,
+    color: color.ink,
+  },
   button: {
     minHeight: 52,
     borderRadius: radius.pill,

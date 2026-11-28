@@ -5,8 +5,20 @@ import 'react-native-reanimated'
 import { AppProviders } from '@/components/app-providers'
 import { color, radius } from '@/constants/theme'
 import { ClaimAlerts } from '@/features/claim-alerts'
+import { useRole } from '@/features/role'
+import { RoleGate } from '@/features/role-picker'
+import type { Role } from '@/lib/role'
 
-const TITLES: Record<string, string> = { index: 'Shop', scan: 'Scan to pay', receipts: 'My receipts' }
+const TITLES: Record<string, string> = {
+  index: 'Shop',
+  scan: 'Scan to pay',
+  receipts: 'My receipts',
+  dashboard: 'Dashboard',
+  sales: 'Receipts',
+  agent: 'Agent',
+}
+/** Each role's tabs in the bar; the other role's screens stay reachable by link (a claim alert opens My receipts). */
+const TABS: Record<Role, string[]> = { buyer: ['index', 'scan', 'receipts'], merchant: ['dashboard', 'sales', 'agent'] }
 
 export default function RootLayout() {
   return (
@@ -15,8 +27,12 @@ export default function RootLayout() {
         <Tabs.Screen name="index" />
         <Tabs.Screen name="scan" />
         <Tabs.Screen name="receipts" />
+        <Tabs.Screen name="dashboard" />
+        <Tabs.Screen name="sales" />
+        <Tabs.Screen name="agent" />
       </Tabs>
       <ClaimAlerts />
+      <RoleGate />
       <StatusBar style="dark" />
     </AppProviders>
   )
@@ -24,23 +40,27 @@ export default function RootLayout() {
 
 /** The web app's pill nav, at the bottom where a thumb reaches it: the active tab is an ink pill. */
 function PillBar({ state, navigateToTab, insets }: BottomTabBarProps) {
+  const tabs = TABS[useRole().role ?? 'buyer']
+  const activeKey = state.routes[state.index]?.key
   return (
     <View style={[styles.wrap, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
       <View style={styles.bar} accessibilityRole="tablist">
-        {state.routes.map((route, i) => {
-          const active = state.index === i
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={() => !active && navigateToTab(route.key)}
-              style={[styles.tab, active && styles.tabActive]}
-            >
-              <Text style={[styles.label, active && styles.labelActive]}>{TITLES[route.name] ?? route.name}</Text>
-            </Pressable>
-          )
-        })}
+        {state.routes
+          .filter((route) => tabs.includes(route.name))
+          .map((route) => {
+            const active = route.key === activeKey
+            return (
+              <Pressable
+                key={route.key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => !active && navigateToTab(route.key)}
+                style={[styles.tab, active && styles.tabActive]}
+              >
+                <Text style={[styles.label, active && styles.labelActive]}>{TITLES[route.name] ?? route.name}</Text>
+              </Pressable>
+            )
+          })}
       </View>
     </View>
   )

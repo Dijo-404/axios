@@ -6,8 +6,9 @@ import {
   POINT_PRODUCT_OFFSET,
   POINT_SIZE,
   RECEIPT_BUYER_OFFSET,
+  RECEIPT_MERCHANT_OFFSET,
   RECEIPT_SIZE,
-  decodeMerchantGraceSecs,
+  decodeMerchant,
   decodePricePoint,
   decodeProduct,
   decodeReceipt,
@@ -54,6 +55,7 @@ test('discriminators, sizes, filter offsets and program id match the IDL', () =>
   expect(layout('Receipt').size).toBe(RECEIPT_SIZE)
   expect(layout('PricePoint').size).toBe(POINT_SIZE)
   expect(layout('Receipt').buyer).toBe(RECEIPT_BUYER_OFFSET)
+  expect(layout('Receipt').merchant).toBe(RECEIPT_MERCHANT_OFFSET)
   expect(layout('PricePoint').product).toBe(POINT_PRODUCT_OFFSET)
   expect(AppConfig.programId.toBase58()).toBe(idl.address)
 })
@@ -102,7 +104,31 @@ test('decodes a Receipt, including negative i64 and the status enum', () => {
   })
 })
 
-test('decodes a PricePoint and the merchant grace period', () => {
+test('decodes a Merchant', () => {
+  const { buf } = account('Merchant', {
+    authority: key(1),
+    mint: key(2),
+    vault: key(3),
+    proceeds: key(4),
+    reserved: 4_000_000n,
+    total_paid: 12_500_000n,
+    claim_grace_secs: 86_400n,
+    bump: 255,
+    vault_bump: 254,
+  })
+  expect(decodeMerchant(buf)).toEqual({
+    authority: key(1),
+    mint: key(2),
+    vault: key(3),
+    proceeds: key(4),
+    reserved: 4_000_000n,
+    totalPaid: 12_500_000n,
+    claimGraceSecs: 86_400n,
+  })
+  expect(() => decodeMerchant(account('Product', {}).buf)).toThrow('Not an Axios Merchant account')
+})
+
+test('decodes a PricePoint', () => {
   const { buf } = account('PricePoint', {
     product: key(2),
     index: 3n,
@@ -117,7 +143,6 @@ test('decodes a PricePoint and the merchant grace period', () => {
     ts: 1_700_000_000n,
     source: 'oracle',
   })
-  expect(decodeMerchantGraceSecs(account('Merchant', { claim_grace_secs: 86_400n }).buf)).toBe(86_400n)
 })
 
 test('rejects another account type and unknown enum values', () => {
