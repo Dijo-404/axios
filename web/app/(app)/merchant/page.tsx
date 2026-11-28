@@ -14,6 +14,7 @@ import { ReceiptsTable } from "@/components/merchant/ReceiptsTable";
 import { StatCards } from "@/components/merchant/StatCards";
 import { KeyLink, Note } from "@/components/merchant/ui";
 import { VaultControls } from "@/components/merchant/VaultControls";
+import { VoicePanel } from "@/components/voice/VoicePanel";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
 import { fetchPricePoints, fetchReceiptsByProduct, type Merchant, type Product } from "@/lib/accounts";
@@ -138,6 +139,7 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         available={available}
         totalPaid={merchantAcc ? big(merchantAcc.totalPaid) : null}
       />
+      <VoicePanel />
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <PriceControls
