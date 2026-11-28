@@ -15,12 +15,14 @@ import {
 import type { PointLike, ReceiptLike } from "@/lib/rebate";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
+import { AgentCharts } from "@/components/agent/Charts";
 import { CostChart } from "@/components/agent/CostChart";
 import { PolicyCard } from "@/components/agent/PolicyCard";
 import { ProposalCard } from "@/components/agent/ProposalCard";
 import { RunLog } from "@/components/agent/RunLog";
 import { RunNowButton } from "@/components/agent/RunNowButton";
 import { costCurve } from "@/components/agent/cost";
+import { usePolicies } from "@/components/agent/usePolicies";
 import { Panel } from "@/components/ui/Panel";
 import { StatusChip } from "@/components/ui/StatusChip";
 
@@ -57,6 +59,7 @@ export default function AgentPage() {
   const merchant = useLiveAccount(MERCHANT, (d) => program.coder.accounts.decode<Merchant>("merchant", d));
   const product = useLiveAccount(PRODUCT, (d) => program.coder.accounts.decode<Product>("product", d));
   const merchantMode = !!publicKey && !!merchant.data && publicKey.equals(merchant.data.authority);
+  const policy = usePolicies(MERCHANT, product.data?.pointCount.toString());
 
   // Date.now() only in callbacks: under cacheComponents it must not run during prerender.
   const [now, setNow] = useState<bigint | null>(null);
@@ -174,8 +177,10 @@ export default function AgentPage() {
         />
       </Panel>
 
+      <AgentCharts runs={runs} points={chain.points} policies={policy.policies} />
+
       <Panel title="Agent policy" className="mt-4">
-        <PolicyCard merchant={MERCHANT} merchantMode={merchantMode} />
+        <PolicyCard merchant={MERCHANT} merchantMode={merchantMode} policies={policy.policies} error={policy.error} />
       </Panel>
 
       <Panel title="Run log">

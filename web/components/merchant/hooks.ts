@@ -12,9 +12,16 @@ const subscribeClock = (cb: () => void) => {
 };
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-/** Unix seconds, ticking every second. 0 on the server, so prerender never reads the clock. */
-export function useNow(): number {
-  return useSyncExternalStore(subscribeClock, nowSecs, () => 0);
+/**
+ * Unix seconds, ticking every second. 0 on the server, so prerender never reads the clock.
+ * `step` > 1 rounds down to a multiple of it, so callers (charts) only re-render every `step` seconds.
+ */
+export function useNow(step = 1): number {
+  const snap = () => {
+    const t = nowSecs();
+    return t - (t % step);
+  };
+  return useSyncExternalStore(subscribeClock, snap, () => 0);
 }
 
 /**

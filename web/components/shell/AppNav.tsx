@@ -3,7 +3,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cx } from "@/components/ui/styles";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { cx, EASE } from "@/components/ui/styles";
 
 const LINKS = [
   { href: "/shop", label: "Shop" },
@@ -19,18 +20,28 @@ function isActive(href: string, path: string | null): boolean {
 }
 
 function Links({ path }: { path: string | null }) {
+  const reduce = useReducedMotion();
   return (
     <ul className="flex items-center gap-0.5">
       {LINKS.map(({ href, label }) => {
         const active = isActive(href, path);
         return (
-          <li key={href}>
+          <li key={href} className="relative">
+            {/* The ink pill slides from the old link to the new one (shared layoutId); instant under reduced motion. */}
+            {active && (
+              <motion.span
+                aria-hidden
+                layoutId="nav-pill"
+                className="absolute inset-0 rounded-full bg-ink"
+                transition={reduce ? { duration: 0 } : { duration: 0.4, ease: EASE }}
+              />
+            )}
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "block rounded-full px-4 py-2 text-sm font-medium leading-none transition-colors duration-200",
-                active ? "bg-ink text-white" : "text-body hover:bg-ink/6 hover:text-ink",
+                "relative block rounded-full px-4 py-2 text-sm font-medium leading-none transition-colors duration-200",
+                active ? "text-white" : "text-body hover:bg-ink/6 hover:text-ink",
               )}
             >
               {label}
@@ -46,12 +57,17 @@ function ActiveLinks() {
   return <Links path={usePathname()} />;
 }
 
-/** Shop · Receipts · Merchant · Agent with the current page marked (aria-current). */
-export function AppNav() {
+/**
+ * Shop · Receipts · Merchant · Agent with the current page marked (aria-current). `id` scopes the sliding pill, so the
+ * desktop and phone navs (both mounted, one hidden by CSS) never trade pills.
+ */
+export function AppNav({ id }: { id: string }) {
   // usePathname suspends on /claim/[receipt] under cacheComponents: the fallback is the same list, unmarked.
   return (
-    <Suspense fallback={<Links path={null} />}>
-      <ActiveLinks />
-    </Suspense>
+    <LayoutGroup id={id}>
+      <Suspense fallback={<Links path={null} />}>
+        <ActiveLinks />
+      </Suspense>
+    </LayoutGroup>
   );
 }

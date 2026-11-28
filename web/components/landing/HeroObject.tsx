@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useReducedMotion } from "motion/react";
+import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { cx } from "@/components/ui/styles";
+import { PAID_AT, tripScroll } from "./heroTrip";
 
 // three / r3f / drei live in this chunk: fetched only on /, after hydration, never on the server.
 const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false });
@@ -22,6 +23,7 @@ function hasWebGL() {
 }
 const noop = () => () => {};
 
+
 /**
  * The hero's glass receipt. The static SVG is always in the HTML (no layout shift, and it is what you get without
  * WebGL or with reduced motion); the 3D canvas loads over it and the SVG fades once the first frame is drawn.
@@ -33,6 +35,13 @@ export function HeroObject({ className }: { className?: string }) {
   const [visible, setVisible] = useState(true);
   const [ready, setReady] = useState(false);
   const show3d = webgl && reduce === false;
+  // The wallet label flips to the paid amount when the 3D core lands (scroll-linked, so it flips back on the way up).
+  const [paid, setPaid] = useState(false);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const bottom = box.current?.getBoundingClientRect().bottom ?? Infinity;
+    setPaid(show3d && tripScroll(y, window.innerHeight, bottom) > PAID_AT);
+  });
 
   // Pause the render loop while the hero is scrolled away.
   useEffect(() => {
@@ -56,6 +65,15 @@ export function HeroObject({ className }: { className?: string }) {
           <HeroScene active={visible} onReady={() => setReady(true)} />
         </div>
       )}
+      {/* The wallet's label, under the ring in both the SVG and the 3D scene. */}
+      <span
+        className={cx(
+          "num absolute left-[11%] top-[57%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] leading-none transition-colors duration-300",
+          paid ? "bg-mint text-ink" : "bg-ink text-white",
+        )}
+      >
+        {paid ? "+4.00 tUSDC" : "Your wallet"}
+      </span>
     </div>
   );
 }
@@ -125,6 +143,10 @@ export function HeroFallback({ className }: { className?: string }) {
         <circle cx="78" cy="470" r="7" fill="#fffaf0" />
       </g>
       <rect x="380" y="430" width="38" height="96" rx="19" transform="rotate(-50 399 478)" fill="url(#hf-mint)" />
+      {/* The buyer's wallet (where the 3D core lands on scroll; label in HTML), and the rebate's route to it. */}
+      <path d="M208 296C170 312 128 300 100 282" stroke="#0a0a0a" strokeOpacity="0.55" strokeDasharray="4 5" />
+      <path d="m104 290-6-9 10-2" stroke="#0a0a0a" strokeOpacity="0.55" />
+      <circle cx="55" cy="272" r="38" stroke="#0a0a0a" strokeWidth="2" />
     </svg>
   );
 }

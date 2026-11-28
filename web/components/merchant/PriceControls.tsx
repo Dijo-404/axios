@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Program } from "@anchor-lang/core";
 import type { PublicKey } from "@solana/web3.js";
 import type { Axios } from "@/lib/idl/axios";
+import { Sparkline } from "@/components/charts/Sparkline";
 import { Stat } from "@/components/ui/Stat";
 import { formatTusdc } from "@/lib/format";
 import { buildSetPrice } from "@/lib/tx";
@@ -19,11 +20,14 @@ export function PriceControls({
   program,
   product,
   price,
+  trend,
   signer,
 }: {
   program: Program<Axios>;
   product: PublicKey;
   price: bigint | null;
+  /** Price points (unix s, tUSDC), oldest first, for the sparkline. Hidden below 2 points. */
+  trend?: { x: number; y: number }[];
   signer: PublicKey | null;
 }) {
   const { busy, run } = useRun();
@@ -36,6 +40,12 @@ export function PriceControls({
   return (
     <Card title="Price" ticks>
       <Stat label="Current price" value={price} unit="tUSDC" size="lg" ticker />
+      {trend && trend.length > 1 && (
+        <div className="mt-4 flex items-center gap-3">
+          <Sparkline data={trend} step className="h-10 min-w-0 flex-1" />
+          <span className="label-mono shrink-0 text-[11px] text-muted">{trend.length} points</span>
+        </div>
+      )}
       <div className="mt-auto grid grid-cols-2 gap-2 pt-6">
         {PRESETS.map((v) => (
           <button
