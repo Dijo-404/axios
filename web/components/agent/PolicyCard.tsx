@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import type { ProgramAccount } from "@anchor-lang/core";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { PublicKey } from "@solana/web3.js";
@@ -9,32 +9,28 @@ import { DataTable } from "@/components/ui/DataTable";
 import { StatusChip } from "@/components/ui/StatusChip";
 import type { AgentPolicy } from "@/lib/accounts";
 import { buildUpdateAgent } from "@/lib/tx";
-import { useOnRefetch } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
 import { useSendTx } from "@/hooks/useSendTx";
 
-/** Every AgentPolicy of the merchant, with Revoke / Re-activate (update_agent with the current bounds). */
-export function PolicyCard({ merchant, merchantMode }: { merchant: PublicKey | null; merchantMode: boolean }) {
+/**
+ * Every AgentPolicy of the merchant, with Revoke / Re-activate (update_agent with the current bounds).
+ * `policies` / `error` come from usePolicies, which the page shares with the cooldown ring.
+ */
+export function PolicyCard({
+  merchant,
+  merchantMode,
+  policies,
+  error,
+}: {
+  merchant: PublicKey | null;
+  merchantMode: boolean;
+  policies: ProgramAccount<AgentPolicy>[] | null;
+  error: string | null;
+}) {
   const program = useProgram();
   const sendTx = useSendTx();
   const { publicKey } = useWallet();
-  const [policies, setPolicies] = useState<ProgramAccount<AgentPolicy>[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-
-  // fetchAgentPolicy needs the agent key, which is not public: list by merchant (offset 8) instead.
-  const load = useCallback(() => {
-    if (!merchant) return;
-    program.account.agentPolicy
-      .all([{ memcmp: { offset: 8, bytes: merchant.toBase58() } }])
-      .then((ps) => {
-        setPolicies(ps);
-        setError(null);
-      })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, [program, merchant]);
-  useEffect(load, [load]);
-  useOnRefetch(load);
 
   async function setActive(p: ProgramAccount<AgentPolicy>, active: boolean) {
     if (!publicKey || !merchant) return;

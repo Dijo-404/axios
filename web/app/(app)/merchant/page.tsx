@@ -5,6 +5,7 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { AccountLayout } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import { Activity } from "@/components/merchant/Activity";
+import { MerchantCharts } from "@/components/merchant/Charts";
 import { DemoWindowBanner, DemoWindowToggle, isDemoWindow } from "@/components/merchant/DemoWindowToggle";
 import { useFetched } from "@/components/merchant/hooks";
 import { lastClaimSigners } from "@/components/merchant/logic";
@@ -139,11 +140,23 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         totalPaid={merchantAcc ? big(merchantAcc.totalPaid) : null}
       />
 
+      <MerchantCharts
+        vault={vault}
+        reserved={reserved}
+        price={productAcc ? big(productAcc.price) : null}
+        totalPaid={merchantAcc ? big(merchantAcc.totalPaid) : null}
+        graceSecs={merchantAcc ? big(merchantAcc.claimGraceSecs) : null}
+        points={points.data}
+        receipts={receipts.data}
+        history={history.data}
+      />
+
       <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <PriceControls
           program={program}
           product={product}
           price={productAcc ? big(productAcc.price) : null}
+          trend={points.data?.map((pt) => ({ x: Number(pt.account.ts), y: Number(pt.account.price) / 1e6 }))}
           signer={signer}
         />
         <DemoWindowToggle program={program} product={product} account={productAcc} signer={signer} />
