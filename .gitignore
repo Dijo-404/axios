@@ -1,0 +1,12 @@
+# secrets and keys (hard rule 3)
+.keys/
+.env*
+!.env.example
+
+# build output
+target/
+node_modules/
+.next/
+test-ledger/
+.anchor/
+*.tsbuildinfo
