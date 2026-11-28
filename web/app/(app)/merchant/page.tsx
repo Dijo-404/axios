@@ -15,6 +15,7 @@ import { ReceiptsTable } from "@/components/merchant/ReceiptsTable";
 import { StatCards } from "@/components/merchant/StatCards";
 import { KeyLink, Note } from "@/components/merchant/ui";
 import { VaultControls } from "@/components/merchant/VaultControls";
+import { VoicePanel } from "@/components/voice/VoicePanel";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
 import { fetchPricePoints, fetchReceiptsByProduct, type Merchant, type Product } from "@/lib/accounts";
@@ -150,6 +151,9 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         />
         <DemoWindowToggle program={program} product={product} account={productAcc} signer={signer} />
         <VaultControls program={program} merchant={merchant} available={available} signer={signer} />
+      </div>
+      <div className="mt-4">
+        <VoicePanel />
       </div>
 
       <div className="mt-4">
