@@ -136,6 +136,8 @@ export function useServerTx() {
 }
 
 export type ProposalView = {
+  /** Changes with each proposal (the run's id), so per-proposal UI state can reset on it. */
+  key: string
   newPrice: bigint
   /** Rebate cost of the cut when the agent ran, base units. */
   exposure: bigint
@@ -149,6 +151,9 @@ type RunsReply = {
   ok?: boolean
   error?: string
   runs?: {
+    id?: string
+    product?: string
+    created_at?: string
     action?: string
     url?: string
     extracted?: { title?: string } | null
@@ -162,19 +167,22 @@ async function runsOf(res: Response): Promise<NonNullable<RunsReply['runs']>> {
   return body.runs ?? []
 }
 
-/** The newest Market Watch proposal in the run log (GET /api/agent/runs?action=propose), or null. Polls. */
+/** The configured product's newest Market Watch proposal (GET /api/agent/runs?action=propose), or null. Polls. */
 export function useLatestProposal() {
+  const product = AppConfig.product.toBase58()
   return useQuery({
-    queryKey: ['proposal'],
+    queryKey: ['proposal', product],
     refetchInterval: AppConfig.pollMs,
     queryFn: async (): Promise<ProposalView | null> => {
       const runs = await runsOf(
         await fetch(`${AppConfig.apiBase}/api/agent/runs?action=propose`, { headers: { Accept: 'application/json' } }),
       )
-      const run = runs.find((r) => r.decision?.proposal)
+      // The log holds every product's runs; same filter as web/app/(app)/agent/page.tsx.
+      const run = runs.find((r) => r.product === product && r.decision?.proposal)
       const p = run?.decision?.proposal
       if (!run || !p) return null
       return {
+        key: run.id ?? `${run.created_at}:${p.new_price}`,
         newPrice: BigInt(p.new_price),
         exposure: BigInt(p.exposure),
         receiptsAffected: p.receipts_affected,
