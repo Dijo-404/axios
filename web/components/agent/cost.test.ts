@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import type { PointLike, ReceiptLike } from "../../lib/rebate";
+import { costCurve, marginalCost } from "./cost";
+
+// BigInt(...) not `0n`: web/tsconfig.json targets ES2017, which rejects bigint literals (TS2737).
+const b = BigInt;
+const T = b(1_000_000); // 1 tUSDC
+const NOW = b(1_100);
+const GRACE = b(30);
+
+const receipt = (over: Partial<ReceiptLike> = {}): ReceiptLike => ({
+  pricePaid: b(20) * T,
+  maxRebate: b(4) * T,
+  paid: b(0),
+  reserved: b(4) * T,
+  firstPoint: b(1),
+  purchaseTs: b(1_000),
+  deadlineTs: b(1_600),
+  status: "open",
+  claimDelegate: null,
+  ...over,
+});
+const point = (index: number, tusdc: number, ts = 1_200): PointLike => ({
+  index: b(index),
+  price: b(tusdc) * T,
+  ts: b(ts),
+  source: "store",
+});
+const costAt = (curve: ReturnType<typeof costCurve>, tusdc: number) =>
+  curve.find((c) => c.price === b(tusdc) * T)?.cost;
+
+describe("costCurve", () => {
+  const curve = costCurve(b(20) * T, [receipt()], NOW);
+
+  it("spans price / 2 to price in 0.5 steps: 21 points, ascending, price included", () => {
+    expect(curve).toHaveLength(21);
+    expect(curve[0].price).toBe(b(10) * T);
+    expect(curve[20].price).toBe(b(20) * T);
+  });
+
+  it("is the capped gap per open receipt", () => {
+    expect(costAt(curve, 20)).toBe(b(0));
+    expect(costAt(curve, 18)).toBe(b(2) * T);
+    expect(costAt(curve, 16)).toBe(b(4) * T);
+    expect(costAt(curve, 15)).toBe(b(4) * T);
+    expect(costAt(curve, 10)).toBe(b(4) * T);
+    expect(curve.find((c) => c.price === b(15) * T)?.receipts).toBe(1);
+  });
+
+  it("adds 0 for a Settled receipt or one past its deadline", () => {
+    const rs = [receipt({ status: "settled" }), receipt({ deadlineTs: NOW })];
+    expect(costCurve(b(20) * T, rs, NOW).every((c) => c.cost === b(0) && c.receipts === 0)).toBe(true);
+  });
+
+  it("subtracts what was already paid", () => {
+    expect(costAt(costCurve(b(20) * T, [receipt({ paid: b(1) * T })], NOW), 15)).toBe(b(3) * T);
+  });
+});
+
+describe("marginalCost", () => {
+  it("is the full exposure when no point is eligible yet (#0 is before purchase)", () => {
+    expect(marginalCost(b(15) * T, [receipt()], [point(0, 20)], NOW, GRACE)).toBe(b(4) * T);
+  });
+
+  it("is 0 when an eligible #1 = 16 already owes the cap", () => {
+    expect(marginalCost(b(15) * T, [receipt()], [point(0, 20), point(1, 16)], NOW, GRACE)).toBe(b(0));
+  });
+
+  it("is only the extra over the best point", () => {
+    expect(marginalCost(b(17) * T, [receipt()], [point(0, 20), point(1, 18)], NOW, GRACE)).toBe(b(1) * T);
+  });
+
+  it("floors per receipt: a cheaper existing point does not offset another receipt", () => {
+    const owedAlready = receipt(); // best #1 = 16, cut to 18 adds nothing
+    const fresh = receipt({ firstPoint: b(2) }); // #1 is before its purchase
+    expect(marginalCost(b(18) * T, [owedAlready, fresh], [point(0, 20), point(1, 16)], NOW, GRACE)).toBe(b(2) * T);
+  });
+
+  it("adds 0 for a Settled receipt or one past its deadline", () => {
+    const rs = [receipt({ status: "settled" }), receipt({ deadlineTs: NOW })];
+    expect(marginalCost(b(15) * T, rs, [point(0, 20)], NOW, GRACE)).toBe(b(0));
+  });
+});
