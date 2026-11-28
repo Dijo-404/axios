@@ -1,0 +1,5 @@
+[
+  { "sku": "CAMKIT-01", "url": "/mock/store", "kind": "own_channel" },
+  { "sku": "CAMKIT-01", "url": "/mock/rival", "kind": "competitor" },
+  { "sku": "CAMKIT-01", "url": "/mock/rival?listing=body-only", "kind": "competitor" }
+]
