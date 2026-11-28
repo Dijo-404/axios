@@ -4,7 +4,7 @@ import { useState } from "react";
 import bs58 from "bs58";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { AgentRun, RunsResponse } from "@/agent/types";
-import { buttonClass } from "@/components/ui/styles";
+import { Button } from "@/components/ui/Button";
 
 /** Signs `axios-run-now:<unix_ts>` with the merchant authority and triggers one Market Watch tick (D11). */
 export function RunNowButton({
@@ -44,21 +44,16 @@ export function RunNowButton({
 
   const disabled = !merchantMode || !signMessage || running;
   return (
-    <div className="flex flex-col gap-1">
-      <button
-        type="button"
-        onClick={run}
-        disabled={disabled}
-        className={buttonClass({ className: "w-fit" })}
-      >
+    <div className="flex flex-col gap-2 sm:items-end sm:text-right">
+      <Button variant="arrow" size="lg" onClick={run} disabled={disabled} aria-busy={running}>
         {running ? "Running…" : "Run now"}
-      </button>
-      {!merchantMode && <p className="text-xs text-muted">Connect the merchant authority wallet to run the agent.</p>}
+      </Button>
+      {!merchantMode && <p className="text-sm text-muted">Connect the merchant authority wallet to run the agent.</p>}
       {merchantMode && !signMessage && (
-        <p className="text-xs text-muted">This wallet cannot sign messages. Use Phantom or Solflare.</p>
+        <p className="text-sm text-muted">This wallet cannot sign messages. Use Phantom or Solflare.</p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-error">
           {error}
         </p>
       )}

@@ -4,10 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { ProgramAccount } from "@anchor-lang/core";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { PublicKey } from "@solana/web3.js";
+import { BTN_SM, KeyLink } from "@/components/merchant/ui";
 import { DataTable } from "@/components/ui/DataTable";
+import { StatusChip } from "@/components/ui/StatusChip";
 import type { AgentPolicy } from "@/lib/accounts";
-import { addressUrl } from "@/lib/explorer";
-import { shortKey } from "@/lib/format";
 import { buildUpdateAgent } from "@/lib/tx";
 import { useOnRefetch } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
@@ -59,21 +59,24 @@ export function PolicyCard({ merchant, merchantMode }: { merchant: PublicKey | n
   }
 
   if (!merchant) return <p className="text-sm text-muted">Set NEXT_PUBLIC_MERCHANT to see agent policies.</p>;
-  if (error) return <p className="text-sm text-red-600">Could not load agent policies: {error}</p>;
+  if (error) return <p className="text-sm text-error">Could not load agent policies: {error}</p>;
   if (!policies) return <p className="text-sm text-muted">Loading agent policies…</p>;
   if (policies.length === 0) return <p className="text-sm text-muted">No agent granted yet.</p>;
 
   return (
-    <DataTable>
+    <DataTable caption="Agent policies">
       <thead>
         <tr>
           <th>Agent</th>
-          <th>Max drop (bps)</th>
-          <th>Cooldown (s)</th>
+          <th className="num">Max drop (bps)</th>
+          <th className="num">Cooldown (s)</th>
           <th>Last attest</th>
-          <th>Attests</th>
+          <th className="num">Attests</th>
           <th>Active</th>
-          <th />
+          {/* relative: keeps the absolutely positioned sr-only label inside the table's scroll box on phones. */}
+          <th className="relative">
+            <span className="sr-only">Action</span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -84,21 +87,23 @@ export function PolicyCard({ merchant, merchantMode }: { merchant: PublicKey | n
           return (
             <tr key={key}>
               <td>
-                <a href={addressUrl(a.agent)} target="_blank" rel="noreferrer" className="font-mono text-sky-600 underline">
-                  {shortKey(a.agent)}
-                </a>
+                <KeyLink pubkey={a.agent} />
               </td>
-              <td>{a.maxDropBps}</td>
-              <td>{a.cooldownSecs.toString()}</td>
-              <td>{last > 0 ? new Date(last * 1000).toLocaleString() : "never"}</td>
-              <td>{a.attestCount.toString()}</td>
-              <td>{a.active ? "true" : "false"}</td>
+              <td className="num text-fg">{a.maxDropBps}</td>
+              <td className="num text-fg">{a.cooldownSecs.toString()}</td>
+              <td className="whitespace-nowrap text-muted">
+                {last > 0 ? new Date(last * 1000).toLocaleString() : "never"}
+              </td>
+              <td className="num text-fg">{a.attestCount.toString()}</td>
               <td>
+                <StatusChip status={a.active ? "active" : "inactive"} />
+              </td>
+              <td className="text-right">
                 <button
                   type="button"
                   onClick={() => setActive(p, !a.active)}
                   disabled={!merchantMode || busy !== null}
-                  className="rounded-md border border-border px-3 py-1 text-xs font-medium disabled:opacity-40"
+                  className={BTN_SM}
                 >
                   {busy === key ? "Sending…" : a.active ? "Revoke" : "Re-activate"}
                 </button>
