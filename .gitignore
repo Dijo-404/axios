@@ -12,3 +12,7 @@ test-ledger/
 *.tsbuildinfo
 .surfpool/
 **/*.rs.bk
+
+# local tooling (agent worktrees, browser MCP)
+.claude/
+.playwright-mcp/
