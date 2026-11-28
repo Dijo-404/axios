@@ -5,11 +5,11 @@ import { TOOL_DEFS, runTool } from './tools';
 export interface MatchInput { spec: ProductSpec; scrape: ScrapeResult; kind: Kind }
 export interface MatchOptions { apiKey?: string; model?: string; fetch?: typeof fetch; maxToolRounds?: number }
 
-export const DEFAULT_MODEL = 'claude-opus-5-5'; // LLM_MODEL env overrides
+export const DEFAULT_MODEL = 'claude-haiku-5-5'; // owner decision (D22); LLM_MODEL env overrides
 export const ANTHROPIC_VERSION = '2026-10-21';
 const API_URL = 'https://api.anthropic.com/v1/messages';
-const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 const RETRY_MS = 2000;
+const MAX_TOOL_CALLS = 8; // per round: a crafted page must not fan one turn out into many RPC reads
 
 /** Match as JSON Schema for output_config.format. No minimum/maximum (unsupported there): zod checks ranges. */
 const MATCH_JSON_SCHEMA = {
@@ -35,8 +35,8 @@ Rules:
 
 The tools get_product, get_price_history and get_exposure are optional read-only lookups of the merchant's on-chain data. Their amounts are base units.`;
 
-// Untrusted text must not close our delimiters and smuggle in a fake <product> block.
-const fence = (s: string) => s.replaceAll('</listing', '<\\/listing');
+// Untrusted text must not close our delimiters and smuggle in a fake <product> block: escape every closing tag, any case or spacing.
+const fence = (s: string) => s.replace(/<\s*\//g, '<\\/');
 
 export function userMessage({ spec, scrape, kind }: MatchInput): string {
   return [
@@ -87,13 +87,10 @@ export async function match(input: MatchInput, tools: MatchTools, opts: MatchOpt
   const model = opts.model ?? (process.env.LLM_MODEL || DEFAULT_MODEL);
   const doFetch = opts.fetch ?? fetch;
   const maxToolRounds = opts.maxToolRounds ?? 4;
-  // Re-run a classifier refusal on Anthropic's recommended model. shortcut: only for the default model, since not every LLM_MODEL accepts fallbacks "default"; extend when another model is pinned.
-  const fallback = model === DEFAULT_MODEL;
   const headers: Record<string, string> = {
     'x-api-key': apiKey,
     'anthropic-version': ANTHROPIC_VERSION,
     'content-type': 'application/json',
-    ...(fallback && { 'anthropic-beta': FALLBACK_BETA }),
   };
 
   const messages: Message[] = [{ role: 'user', content: userMessage(input) }];
@@ -104,7 +101,6 @@ export async function match(input: MatchInput, tools: MatchTools, opts: MatchOpt
       model,
       max_tokens: 16000,
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: MATCH_JSON_SCHEMA } },
-      ...(fallback && { fallbacks: 'default' }),
       system: SYSTEM_PROMPT,
       tools: TOOL_DEFS,
       messages,
@@ -115,10 +111,17 @@ export async function match(input: MatchInput, tools: MatchTools, opts: MatchOpt
 
     if (res.stop_reason === 'tool_use') {
       if (toolRounds++ >= maxToolRounds) return null;
+      // Every tool_use needs a tool_result; calls past the cap get an error result instead of running.
       const results = await Promise.all(
         content
           .filter((b) => b.type === 'tool_use')
-          .map(async (b) => ({ type: 'tool_result', tool_use_id: b.id, ...(await runTool(b.name as string, b.input, tools)) })),
+          .map(async (b, i) => ({
+            type: 'tool_result',
+            tool_use_id: b.id,
+            ...(i < MAX_TOOL_CALLS
+              ? await runTool(b.name as string, b.input, tools)
+              : { content: '{"error":"too many tool calls in one turn"}', is_error: true }),
+          })),
       );
       // Assistant content goes back unchanged: thinking blocks included.
       messages.push({ role: 'assistant', content }, { role: 'user', content: results });
