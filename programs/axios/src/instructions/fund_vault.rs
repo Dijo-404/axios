@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token::{Token, TokenAccount};
+use anchor_spl::token::{self, Token, TokenAccount, Transfer};
 
-use crate::{constants::*, state::*};
+use crate::{constants::*, errors::AxiosError, state::*};
 
 #[derive(Accounts)]
 pub struct FundVault<'info> {
@@ -16,5 +16,18 @@ pub struct FundVault<'info> {
 }
 
 pub fn handler(ctx: Context<FundVault>, amount: u64) -> Result<()> {
-    todo!()
+    // D3: a zero deposit is InvalidTerms.
+    require!(amount > 0, AxiosError::InvalidTerms);
+    // Funder signs; merchant.reserved is untouched.
+    token::transfer(
+        CpiContext::new(
+            ctx.accounts.token_program.key(),
+            Transfer {
+                from: ctx.accounts.funder_ata.to_account_info(),
+                to: ctx.accounts.vault.to_account_info(),
+                authority: ctx.accounts.funder.to_account_info(),
+            },
+        ),
+        amount,
+    )
 }
