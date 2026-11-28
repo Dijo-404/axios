@@ -53,9 +53,9 @@ Live app: https://axios-xi-seven.vercel.app (Vercel, auto-deploys from `main`)
 | Second claim fails | Yes | Test 2; demo retry log |
 | Unclaimed reservations return after expiry | Yes | Tests 9–10; demo expire tx |
 | Agent permissions are enforced on-chain (floor, cooldown, revocation) | Yes | AgentPolicy account; tests 21–23 |
-| Market Watch uses an LLM to decide whether a listing is the same item | Only if M7 shipped | `agent_runs` log with model output; evidence hash on any Oracle point |
+| Market Watch uses an LLM to decide whether a listing is the same item | Yes | Localnet run with real `claude-haiku-5-5` calls: rival kit at 15 judged the same item (0.95), so it proposed the cut (4 tUSDC across 1 receipt); body-only judged not the same item (0.97), so it skipped; own-channel 16.50 attested as an Oracle point with an evidence hash. Live matcher tests in `web/agent/market-watch/match.test.ts`. The listings came from the mock pages (Firecrawl cannot reach localhost) |
 | The LLM can move money or sign transactions | No | It has read-only tools; plain-code policy and the agent key sign; the program bounds the result |
-| Claim Keeper claims for opted-in buyers, paying only the buyer | Only if M8 shipped (the program side is always real) | Tests 25–27; demo 1:35 claim tx |
+| Claim Keeper claims for opted-in buyers, paying only the buyer | Yes | Tests 25–27. Localnet run of `pnpm --filter web keeper`: it claimed 4.00 tUSDC into the opted-in buyer's account within about 0.5 s of `set_price 15`, and it paid only the fee (it has no tUSDC account). It never touched the undelegated receipt or another merchant's receipt. The devnet claim tx from the 1:35 scene is added after recording |
 | Cheaper prices on the store's other channels detected trustlessly | No | The agent attests with an evidence hash; this build trusts the agent's same-item judgment within the floor |
 | Official USDC or mainnet | No | Custom 6-decimal tUSDC on devnet |
 | Solana Pay or Pollar checkout | Only if shipped | Link the route or delete this row |
@@ -88,8 +88,19 @@ Worst case if the Market Watch key leaks: one attestation per cooldown period, n
 
 Only two arrows lead to a signature: the agent key signing `attest_price`, limited by AgentPolicy, and the merchant's wallet signing `set_price`. Competitor prices stop at a proposal.
 
-- Market Watch: LLM provider and model id TBD. The LLM has read-only tools and no signing key; plain code decides and only the agent key signs attest_price.
-- Claim Keeper: a deterministic keeper, not an LLM.
+**Market Watch** (`web/agent/market-watch/`):
+
+- Model: `claude-haiku-5-5`, called through the Anthropic Messages API with plain `fetch` and tool use (D22). The optional `LLM_MODEL` env var overrides it.
+- The LLM gets three read-only tools (`get_product`, `get_price_history`, `get_exposure` in `tools.ts`) and no signing key. Plain code (`policy.ts`) chooses attest, propose or skip, and only the agent key signs `attest_price`.
+- Scraping: Firecrawl v2 (`/v2/scrape`) when `FIRECRAWL_API_KEY` is set. Without a key, or when the site URL is localhost (Firecrawl cannot reach it), it reads the mock pages `/mock/store` and `/mock/rival`. The base URL is `SITE_URL`, then the Vercel production URL, then `http://localhost:3000`.
+- Run log: Supabase table `agent_runs` plus the public Storage bucket `evidence` (`evidence/<sha256>.json`), schema in `supabase/migrations/0001_agent_runs.sql`. Without `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` the log is off and the run still works.
+- Run it with `pnpm --filter web agent` (one tick in-process; `--remote <baseUrl>` POSTs to a deployed tick route), with **Run now** on `/agent` (`/api/agent/run-now`, which needs a message signed by the merchant authority wallet), or with the daily Vercel cron (`GET /api/agent/tick` at 12:00 UTC on the Hobby plan). The tick route needs `Authorization: Bearer $CRON_SECRET` and returns 401 without it.
+
+**Claim Keeper** (`web/agent/claim-keeper/`): a deterministic keeper, not an LLM.
+
+- Run it as a local long-running process: `pnpm --filter web keeper`, with `--paused` or `KEEPER_PAUSED=1` to log without sending (Enter resumes). Vercel cannot hold its websocket.
+- It listens for `PriceSet` and `PriceAttested` logs, sweeps every 60 s, and runs a final sweep before each deadline plus grace.
+- It claims only receipts that name it as `claim_delegate` and belong to the merchant in `NEXT_PUBLIC_MERCHANT`. The program pays only the buyer's token account, and the keeper key pays only fees.
 
 The program-side limits (AgentPolicy, the claim delegate, tests 21–27) are part of the core build. Whether the off-chain agents shipped is shown in What's real.
 <!-- /section:agents -->
