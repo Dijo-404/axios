@@ -13,6 +13,7 @@ import { buildSetPrice } from "@/lib/tx";
 import { useProgram } from "@/hooks/useProgram";
 import { useSendTx } from "@/hooks/useSendTx";
 import { marginalCost } from "./cost";
+import { ReadAloud } from "@/components/voice/ReadAloud";
 
 /** The newest proposal, re-priced live from on-chain receipts. Approve is the only path from a rival price to a price record. */
 export function ProposalCard({
@@ -125,6 +126,12 @@ export function ProposalCard({
           >
             {busy ? "Approving…" : `Approve: set price to ${formatTusdc(p)}`}
           </Button>
+          {live && (
+            <ReadAloud
+              text={`Cutting to ${formatTusdc(p)} costs ${formatTusdc(live.cost)} tUSDC across ${n} open receipt${n === 1 ? "" : "s"}. ${proposal.rationale}`}
+              disabled={!merchantMode}
+            />
+          )}
           {price !== null && p === price && (
             <p className="text-sm text-muted">The price is already {formatTusdc(p)}.</p>
           )}

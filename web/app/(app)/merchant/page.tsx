@@ -140,7 +140,6 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         available={available}
         totalPaid={merchantAcc ? big(merchantAcc.totalPaid) : null}
       />
-      <VoicePanel />
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <PriceControls
@@ -152,6 +151,9 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         />
         <DemoWindowToggle program={program} product={product} account={productAcc} signer={signer} />
         <VaultControls program={program} merchant={merchant} available={available} signer={signer} />
+      </div>
+      <div className="mt-4">
+        <VoicePanel />
       </div>
 
       <div className="mt-4">
