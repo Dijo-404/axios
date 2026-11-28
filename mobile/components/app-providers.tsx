@@ -1,28 +1,25 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { PropsWithChildren } from 'react'
-import { NetworkProvider } from '@/features/network/network-provider'
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MobileWalletProvider } from '@wallet-ui/react-native-web3js'
-import { useNetwork } from '@/features/network/use-network'
+import { PropsWithChildren } from 'react'
+import { AppState } from 'react-native'
+import { AppConfig } from '@/constants/app-config'
 
-const identity = { name: 'Mobile' }
+// MWA identity: the wallet shows this name and the icon at uri + icon.
+const identity = { name: AppConfig.name, uri: AppConfig.apiBase, icon: 'icon.png' }
 const queryClient = new QueryClient()
+
+// React Query treats a foregrounded app as a focused window: refetch on resume, poll only while active.
+focusManager.setEventListener((setFocused) => {
+  const sub = AppState.addEventListener('change', (state) => setFocused(state === 'active'))
+  return () => sub.remove()
+})
+
 export function AppProviders({ children }: PropsWithChildren) {
   return (
     <QueryClientProvider client={queryClient}>
-      <NetworkProvider>
-        <SolanaNetworkProvider>{children}</SolanaNetworkProvider>
-      </NetworkProvider>
+      <MobileWalletProvider chain={AppConfig.chain} endpoint={AppConfig.rpc} identity={identity}>
+        {children}
+      </MobileWalletProvider>
     </QueryClientProvider>
-  )
-}
-
-// We have this SolanaNetworkProvider because of the network switching logic.
-// If you only connect to a single network, use MobileWalletProvider directly.
-function SolanaNetworkProvider({ children }: PropsWithChildren) {
-  const { selectedNetwork } = useNetwork()
-  return (
-    <MobileWalletProvider chain={selectedNetwork.id} endpoint={selectedNetwork.url} identity={identity}>
-      {children}
-    </MobileWalletProvider>
   )
 }
