@@ -105,6 +105,29 @@ Only two arrows lead to a signature: the agent key signing `attest_price`, limit
 The program-side limits (AgentPolicy, the claim delegate, tests 21–27) are part of the core build. Whether the off-chain agents shipped is shown in What's real.
 <!-- /section:agents -->
 
+<!-- section:pollar -->
+## Pay with Pollar
+
+**The idea.** Axios is a price-drop guarantee: the merchant reserves a rebate on-chain at checkout, and if the price drops inside the window, the buyer claims the difference. Pollar is one of the ways to check out and start that guarantee.
+
+**User flow.**
+
+1. On the product page (`/`), the buyer clicks **Pay with Pollar**.
+2. Pollar's login modal opens. The buyer picks **Solana Wallet → Phantom** (Sign In With Solana).
+3. The app requests the `buy` transaction for that wallet and shows the price and the maximum rebate.
+4. Pollar's `signSolanaTransaction` passes the transaction to Phantom, and the buyer approves it.
+5. The app sends it to devnet. The program creates the Receipt and reserves the rebate. The buyer gets the transaction link and sees the receipt on `/receipts`, where they can claim if the price drops.
+
+**How Pollar is integrated.**
+
+- Pollar SDK path: `@pollar/react`, `@pollar/core` and `@pollar/solana-wallet-standard-adapter` 0.12.0. A `PollarProvider` wraps only the checkout ([`PollarCheckout.tsx`](web/components/buyer/PollarCheckout.tsx)). It is configured from the Pollar dashboard (Test mode, Solana devnet, tUSDC added as a custom token) through `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY`.
+- Login uses Pollar's Sign In With Solana through the Wallet Standard adapter. Payment uses `signSolanaTransaction`, which signs the program's `buy` instruction. The transaction comes from the same builder as the site checkout and the Solana Pay QR ([`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts)). The glue is [`pollarBuy.ts`](web/components/buyer/pollarBuy.ts), with a unit test.
+- Why not `sendPayment`: a plain token transfer would pay the merchant without creating a Receipt, so the buyer would get no price protection. Only `buy` reserves the rebate.
+- Email and Google logins get a Pollar-managed wallet, which cannot sign a custom program instruction on Solana. The checkout asks those users to sign in with their own wallet.
+
+Status: built and unit-tested, and the Pollar login modal loads against the Test-mode app. A real Phantom purchase on devnet is still pending (see What's real).
+<!-- /section:pollar -->
+
 <!-- section:tests -->
 ## Tests
 
