@@ -7,7 +7,13 @@ _TODO_
 <!-- /section:cutoff -->
 
 <!-- section:story -->
-_TODO_
+## Price protection a store can't quietly take back. The money was already in the contract.
+
+Axios is a price-drop guarantee enforced by a Solana program. If the store sells an item cheaper through its own checkout during the protection window, every earlier buyer can claim the difference from money the store locked at the moment of sale. The checkout price is the oracle, so the store cannot cut a price without creating the rebate obligation.
+
+Demo numbers (tUSDC, 6 decimals): the buyer pays 20, a 20% cap reserves 4 in the merchant vault, the store cuts the price to 16, and the buyer claims 4. A second claim fails. A store that cuts to 16 and immediately restores 20 still owes 4.
+
+Live app: TBD · Demo video (under 3:00): TBD · Program id and addresses: see the Addresses section.
 <!-- /section:story -->
 
 <!-- section:addresses -->
@@ -15,15 +21,57 @@ _TODO_
 <!-- /section:addresses -->
 
 <!-- section:whats-real -->
-_TODO_
+## What's real
+
+| Claim | Real in this build? | Evidence |
+| --- | --- | --- |
+| Merchant vault holds tUSDC on Solana devnet | Yes | Program id, vault address, fund tx |
+| Checkout price, cap and window are set by the merchant, not the buyer | Yes | `buy` reads Product; tests 16–18 |
+| Max rebate reserved at sale; underfunded checkouts rejected | Yes | Test 14; Reserved on the dashboard |
+| Buyer receives `min(drop, cap)` from the vault | Yes | Claim tx; tests 1, 3, 4 |
+| Cutting then restoring the price still pays | Yes | Test 5; demo 0:35 |
+| Second claim fails | Yes | Test 2; demo retry log |
+| Unclaimed reservations return after expiry | Yes | Tests 9–10; demo expire tx |
+| Agent permissions are enforced on-chain (floor, cooldown, revocation) | Yes | AgentPolicy account; tests 21–23 |
+| Market Watch uses an LLM to decide whether a listing is the same item | Only if M7 shipped | `agent_runs` log with model output; evidence hash on any Oracle point |
+| The LLM can move money or sign transactions | No | It has read-only tools; plain-code policy and the agent key sign; the program bounds the result |
+| Claim Keeper claims for opted-in buyers, paying only the buyer | Only if M8 shipped (the program side is always real) | Tests 25–27; demo 1:35 claim tx |
+| Cheaper prices on the store's other channels detected trustlessly | No | The agent attests with an evidence hash; this build trusts the agent's same-item judgment within the floor |
+| Official USDC or mainnet | No | Custom 6-decimal tUSDC on devnet |
+| Solana Pay or Pollar checkout | Only if shipped | Link the route or delete this row |
 <!-- /section:whats-real -->
 
 <!-- section:trust -->
-_TODO_
+## Trust model
+
+For every sale made through Axios, the program guarantees funding, payout math, the cap, single payment and expiry, and it uses the store's own checkout price as the source of truth. Cheaper prices on the store's other channels reach the program only through Market Watch attestations, which are limited on-chain by a floor, a cooldown and revocation. Even a fully compromised agent cannot pay out more than the merchant already reserved, or pay anyone but the buyer.
+
+The program guarantees funding, the payout math, the cap, replay protection and expiry for every sale made through Axios's checkout. It cannot see cheaper sales the store makes elsewhere: those reach the program only through a Market Watch attestation, and the agent's same-item judgment is the remaining trust assumption.
+
+Full threat model: [docs/AXIOS_V2.md](docs/AXIOS_V2.md#threat-model).
 <!-- /section:trust -->
 
 <!-- section:agents -->
-_TODO_
+## Agents and what each key may do
+
+Two agents do real work, and the program limits what each one can do. **Market Watch** uses an LLM to decide whether a web listing is the same item. It then either records the store's own cheaper listing on another channel (a binding price record buyers can claim against) or proposes a price cut with its exact rebate cost. **Claim Keeper** claims rebates for buyers who opted in. Neither key can send money anywhere except the buyer's account, and the merchant or buyer can revoke either one.
+
+| Key | Can | Cannot | Enforced by |
+| --- | --- | --- | --- |
+| Merchant authority | List, `set_price`, `set_terms`, fund, withdraw available, grant or update agents | Touch reserved funds | `withdraw_available` check |
+| Market Watch agent | `attest_price` within its floor and cooldown | Change the checkout price, move tokens, attest below the floor, act after revocation | `AgentPolicy` account |
+| Claim Keeper | `claim` on receipts that name it as delegate | Pay anyone except `receipt.buyer`'s ATA; claim receipts that don't name it | `claim` constraints |
+| Buyer | `buy`, `claim`, `set_claim_delegate` | Choose price, cap or window | Product snapshot |
+| Anyone | `expire`, `close_receipt` | Change any amount | State checks |
+
+Worst case if the Market Watch key leaks: one attestation per cooldown period, never below `price × (1 − max_drop_bps)`, and total payouts never above `merchant.reserved`, which the merchant already prepaid. Worst case if the Claim Keeper key leaks: buyers get their own rebates early.
+
+Only two arrows lead to a signature: the agent key signing `attest_price`, limited by AgentPolicy, and the merchant's wallet signing `set_price`. Competitor prices stop at a proposal.
+
+- Market Watch: LLM provider and model id TBD. The LLM has read-only tools and no signing key; plain code decides and only the agent key signs attest_price.
+- Claim Keeper: a deterministic keeper, not an LLM.
+
+The program-side limits (AgentPolicy, the claim delegate, tests 21–27) are part of the core build. Whether the off-chain agents shipped is shown in What's real.
 <!-- /section:agents -->
 
 <!-- section:tests -->
@@ -54,5 +102,7 @@ Program id (localnet + devnet): `9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT`. 
 <!-- /section:versions -->
 
 <!-- section:credits -->
-_TODO_
+## Credits
+
+Credit [RIP (Remorse Insurance Protocol)](https://ethglobal.com/showcase/rip-66ufz): buyer-paid insurance with ZK proofs on Ethereum. Axios is a merchant-funded, reserved rebate on Solana.
 <!-- /section:credits -->
