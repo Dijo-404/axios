@@ -31,7 +31,9 @@ export function TxButton({
   async function run() {
     setBusy(true);
     try {
-      onDone?.(await sendTx(await build(), { skipPreflight }));
+      // Not `onDone?.(await sendTx(...))`: an optional call skips its arguments, so without onDone nothing was sent.
+      const signature = await sendTx(await build(), { skipPreflight });
+      onDone?.(signature);
     } catch (e) {
       if (!(e instanceof SendTxError)) toast({ kind: "error", text: e instanceof Error ? e.message : String(e) });
       onError?.(e);
