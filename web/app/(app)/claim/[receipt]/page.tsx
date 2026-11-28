@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState, useSyncExternalStore, type Reac
 import { useParams } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, Transaction } from "@solana/web3.js";
+import { buttonClass } from "@/components/ui/styles";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { SendTxError, useSendTx } from "@/hooks/useSendTx";
 import { addressUrl, txUrl } from "@/lib/explorer";
@@ -201,7 +202,7 @@ function Claim() {
           type="button"
           onClick={claim}
           disabled={busy || !authorized || amount === ZERO}
-          className="rounded bg-teal-700 px-4 py-2 font-medium text-white disabled:opacity-50"
+          className={buttonClass()}
         >
           {amount > ZERO ? `Claim ${formatTusdc(amount)} tUSDC` : "Claim"}
         </button>
@@ -210,7 +211,7 @@ function Claim() {
             type="button"
             onClick={claimAgain}
             disabled={busy || !authorized}
-            className="rounded border border-border px-4 py-2 font-medium disabled:opacity-50"
+            className={buttonClass({ variant: "outline" })}
           >
             Claim again
           </button>

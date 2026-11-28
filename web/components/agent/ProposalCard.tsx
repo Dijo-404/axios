@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { PublicKey } from "@solana/web3.js";
 import type { AgentRun } from "@/agent/types";
+import { buttonClass } from "@/components/ui/styles";
 import { formatTusdc } from "@/lib/format";
 import { rebateCost, type PointLike, type ReceiptLike } from "@/lib/rebate";
 import { buildSetPrice } from "@/lib/tx";
@@ -73,7 +74,7 @@ export function ProposalCard({
         type="button"
         onClick={approve}
         disabled={!merchantMode || busy || price === null || p === price || !productKey}
-        className="w-fit rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-40"
+        className={buttonClass({ className: "w-fit" })}
       >
         {busy ? "Approving…" : `Approve: set price to ${formatTusdc(p)}`}
       </button>

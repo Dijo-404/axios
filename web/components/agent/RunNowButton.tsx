@@ -4,6 +4,7 @@ import { useState } from "react";
 import bs58 from "bs58";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { AgentRun, RunsResponse } from "@/agent/types";
+import { buttonClass } from "@/components/ui/styles";
 
 /** Signs `axios-run-now:<unix_ts>` with the merchant authority and triggers one Market Watch tick (D11). */
 export function RunNowButton({
@@ -48,7 +49,7 @@ export function RunNowButton({
         type="button"
         onClick={run}
         disabled={disabled}
-        className="w-fit rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-40"
+        className={buttonClass({ className: "w-fit" })}
       >
         {running ? "Running…" : "Run now"}
       </button>

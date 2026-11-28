@@ -1,42 +1,209 @@
 @import "tailwindcss";
 
+/*
+ * Dark ember glass theme. One dark theme for every page (no light mode).
+ * Fonts come from next/font in app/layout.tsx as --font-big-shoulders, --font-inter-tight, --font-jetbrains-mono
+ * (set on <html>, which is :root, so `@theme static` can reference them and every token exists as a CSS variable).
+ */
+
+/* --border is read directly by CostChart (var(--border)). */
 :root {
-  --background: #fafafa;
-  --foreground: #171717;
-  --surface: #ffffff;
-  --border: #e5e5e5;
-  --muted: #737373;
+  --border: rgb(255 240 230 / 0.1);
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --surface: #171717;
-    --border: #262626;
-    --muted: #a3a3a3;
+@theme static {
+  /* Palette */
+  --color-ink: #0a0807;
+  --color-ink-raised: #120c0a;
+  --color-ember-night: #140806;
+  --color-ember-deep: #3a1208;
+  --color-ember-dark: #8a2a10;
+  --color-ember: #ff5a1f;
+  --color-ember-soft: #ff8a5b;
+  --color-fg: #f4eee9;
+  --color-muted: #a8a09a; /* 7.7:1 on ink: body-safe */
+  --color-faint: #6e6660; /* 3.5:1 on ink: large text, decoration and disabled only */
+  --color-hairline: rgb(255 240 230 / 0.1);
+  --color-hairline-strong: rgb(255 240 230 / 0.18);
+  --color-tick: rgb(255 240 230 / 0.32);
+  --color-glass: rgb(255 240 230 / 0.04);
+  --color-positive: #3ddc97;
+  --color-warning: #f5b547;
+  --color-error: #ff4d4d;
+
+  /* Legacy semantic names used by existing components, mapped onto the palette. */
+  --color-background: var(--color-ink);
+  --color-foreground: var(--color-fg);
+  --color-surface: var(--color-glass);
+  --color-border: var(--color-hairline);
+
+  /*
+   * Legacy palette remap: existing pages still use these light-theme Tailwind colours.
+   * Page agents: replace them with the semantic tokens above, then delete this block.
+   */
+  --color-sky-100: rgb(255 138 91 / 0.12);
+  --color-sky-600: var(--color-ember-soft);
+  --color-sky-800: var(--color-ember-soft);
+  --color-red-50: rgb(255 77 77 / 0.08);
+  --color-red-300: rgb(255 77 77 / 0.45);
+  --color-red-600: var(--color-error);
+  --color-red-900: var(--color-fg);
+  --color-green-100: rgb(61 220 151 / 0.12);
+  --color-green-600: var(--color-positive);
+  --color-green-700: var(--color-positive);
+  --color-green-800: var(--color-positive);
+  --color-amber-50: rgb(245 181 71 / 0.08);
+  --color-amber-100: rgb(245 181 71 / 0.12);
+  --color-amber-300: rgb(245 181 71 / 0.45);
+  --color-amber-800: var(--color-warning);
+  --color-amber-900: var(--color-fg);
+  --color-zinc-200: rgb(255 240 230 / 0.08);
+  --color-zinc-700: var(--color-muted);
+  --color-zinc-800: var(--color-fg);
+  --color-neutral-200: rgb(255 240 230 / 0.06);
+  --color-neutral-700: var(--color-muted);
+  --color-violet-100: rgb(255 240 230 / 0.08);
+  --color-violet-800: var(--color-fg);
+  --color-teal-700: var(--color-ember);
+
+  /* Type */
+  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii: panels 20, inputs 12, pills full. lg/md remapped so existing cards match. */
+  --radius-panel: 20px;
+  --radius-input: 12px;
+  --radius-lg: 20px;
+  --radius-md: 12px;
+
+  /* Shadows */
+  --shadow-glass: inset 0 1px 0 0 rgb(255 240 230 / 0.06), 0 24px 60px -24px rgb(0 0 0 / 0.7);
+  --shadow-ember: 0 0 0 1px rgb(255 90 31 / 0.5), 0 10px 32px -8px rgb(255 90 31 / 0.55);
+  --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / 0.75);
+
+  /* Motion: the brief's ease, for transition utilities (ease-out-expo). */
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Glass surface: translucent fill, hairline, top highlight, 16px backdrop blur. */
+@utility glass {
+  background:
+    linear-gradient(180deg, rgb(255 240 230 / 0.05), rgb(255 240 230 / 0) 40%),
+    var(--color-glass);
+  border: 1px solid var(--color-hairline);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+}
+
+/* 1px hairline frame. For one side use e.g. `border-b border-hairline`. */
+@utility hairline {
+  border: 1px solid var(--color-hairline);
+}
+
+/* Blueprint registration ticks just outside the four corners. Needs no overflow clipping on the element. */
+@utility corner-ticks {
+  position: relative;
+  &::after {
+    --tick: var(--color-tick);
+    --arm: 10px;
+    content: "";
+    position: absolute;
+    inset: -7px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--tick), var(--tick)) top left / var(--arm) 1px,
+      linear-gradient(var(--tick), var(--tick)) top left / 1px var(--arm),
+      linear-gradient(var(--tick), var(--tick)) top right / var(--arm) 1px,
+      linear-gradient(var(--tick), var(--tick)) top right / 1px var(--arm),
+      linear-gradient(var(--tick), var(--tick)) bottom left / var(--arm) 1px,
+      linear-gradient(var(--tick), var(--tick)) bottom left / 1px var(--arm),
+      linear-gradient(var(--tick), var(--tick)) bottom right / var(--arm) 1px,
+      linear-gradient(var(--tick), var(--tick)) bottom right / 1px var(--arm);
+    background-repeat: no-repeat;
   }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
-  --color-border: var(--border);
-  --color-muted: var(--muted);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+/* Numbers, addresses, signatures: mono with tabular figures. Right-aligned inside tables. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
 }
 
-/* In the base layer so Tailwind utilities on pages still override it. */
+/* Landing ember field: near-black falling into a deep ember glow at the bottom. */
+@utility ember-field {
+  background:
+    radial-gradient(120% 70% at 50% 110%, rgb(255 90 31 / 0.55), rgb(255 90 31 / 0) 55%),
+    radial-gradient(90% 60% at 50% 105%, var(--color-ember-dark), rgb(138 42 16 / 0) 70%),
+    linear-gradient(180deg, var(--color-ink) 0%, var(--color-ember-night) 45%, var(--color-ember-deep) 100%);
+}
+
+/* Film grain: fixed SVG fractal noise. Rendered by components/ui/Grain at z -1, so above the body background and below content. */
+@utility grain {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+
 @layer base {
+  /* No background on html: body's background must propagate to the canvas so the z -1 grain paints above it. */
   body {
-    background: var(--background);
-    color: var(--foreground);
+    /* A faint ember glow so app pages are not flat black. */
+    background:
+      radial-gradient(70% 50% at 85% -10%, rgb(255 90 31 / 0.12), rgb(255 90 31 / 0) 70%),
+      radial-gradient(60% 40% at 0% 0%, rgb(138 42 16 / 0.18), rgb(138 42 16 / 0) 70%),
+      var(--color-ink);
+    background-attachment: fixed;
+    color: var(--color-fg);
     font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
+  h1,
+  h2,
+  h3 {
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  ::selection {
+    background: var(--color-ember);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ember);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea {
+    border-radius: var(--radius-input);
+  }
+
+  /* Data tables: hairline under the head, quiet rows, tabular figures. */
   table {
     width: 100%;
     border-collapse: collapse;
@@ -45,17 +212,180 @@
 
   th,
   td {
-    padding: 0.5rem 0.75rem;
+    padding: 0.625rem 0.75rem;
     text-align: left;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  thead th {
+    border-bottom-color: var(--color-hairline-strong);
   }
 
   th {
-    font-weight: 600;
-    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--color-muted);
   }
 
   td {
     font-variant-numeric: tabular-nums;
   }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  tbody tr:hover td {
+    background: rgb(255 240 230 / 0.025);
+  }
+
+  :is(th, td).num {
+    text-align: right;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Wallet adapter UI (unlayered, like its own stylesheet, so these win).
+ * Trigger: ember pill; once a wallet is chosen (start icon present) it becomes a glass chip.
+ */
+.wallet-adapter-button {
+  font-family: var(--font-sans);
+  border-radius: 999px;
+  height: 40px;
+  line-height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color 200ms var(--ease-out-expo),
+    border-color 200ms var(--ease-out-expo),
+    transform 200ms var(--ease-out-expo);
+}
+
+.wallet-adapter-button-trigger {
+  background-color: var(--color-ember);
+  color: var(--color-ink);
+}
+
+.wallet-adapter-button-trigger:not([disabled]):hover {
+  background-color: var(--color-ember-soft);
+}
+
+.wallet-adapter-button-trigger:has(.wallet-adapter-button-start-icon) {
+  background-color: var(--color-glass);
+  border: 1px solid var(--color-hairline-strong);
+  color: var(--color-fg);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 13px;
+  padding: 0 14px 0 8px;
+}
+
+.wallet-adapter-button-trigger:has(.wallet-adapter-button-start-icon):not([disabled]):hover {
+  background-color: rgb(255 240 230 / 0.08);
+}
+
+.wallet-adapter-button-start-icon,
+.wallet-adapter-button-start-icon img {
+  width: 22px;
+  height: 22px;
+}
+
+.wallet-adapter-button-start-icon {
+  margin-right: 8px;
+}
+
+.wallet-adapter-button:not([disabled]):focus-visible,
+.wallet-adapter-modal-button-close:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 2px;
+}
+
+.wallet-adapter-dropdown-list {
+  background: var(--color-ink-raised);
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: 16px;
+  font-family: var(--font-sans);
+}
+
+.wallet-adapter-dropdown-list-item {
+  color: var(--color-fg);
+  border-radius: 10px;
+}
+
+.wallet-adapter-dropdown-list-item:not([disabled]):hover {
+  background-color: rgb(255 240 230 / 0.06);
+}
+
+.wallet-adapter-modal {
+  background: rgb(10 8 7 / 0.6);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.wallet-adapter-modal-overlay {
+  background: transparent;
+}
+
+.wallet-adapter-modal-wrapper {
+  background: linear-gradient(180deg, rgb(255 240 230 / 0.05), rgb(255 240 230 / 0) 40%), var(--color-ink-raised);
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-sans);
+}
+
+.wallet-adapter-modal-title {
+  color: var(--color-fg);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.wallet-adapter-modal-button-close {
+  background: rgb(255 240 230 / 0.06);
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button {
+  border-radius: 12px;
+  font-size: 16px;
+  color: var(--color-fg);
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
+  background-color: rgb(255 240 230 / 0.06);
+}
+
+.wallet-adapter-modal-list-more {
+  color: var(--color-muted);
+}
+
+.wallet-adapter-modal-middle-button {
+  background-color: var(--color-ember);
+  color: var(--color-ink);
+  border-radius: 999px;
+}
+
+/* Recharts: readable axes and a dark tooltip (CostChart). */
+.recharts-cartesian-axis-tick-value,
+.recharts-label {
+  fill: var(--color-muted);
+}
+
+.recharts-default-tooltip {
+  background: var(--color-ink-raised) !important;
+  border: 1px solid var(--color-hairline-strong) !important;
+  border-radius: 12px;
+  color: var(--color-fg);
 }

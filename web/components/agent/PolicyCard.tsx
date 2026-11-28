@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ProgramAccount } from "@anchor-lang/core";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { PublicKey } from "@solana/web3.js";
+import { DataTable } from "@/components/ui/DataTable";
 import type { AgentPolicy } from "@/lib/accounts";
 import { addressUrl } from "@/lib/explorer";
 import { shortKey } from "@/lib/format";
@@ -63,7 +64,7 @@ export function PolicyCard({ merchant, merchantMode }: { merchant: PublicKey | n
   if (policies.length === 0) return <p className="text-sm text-muted">No agent granted yet.</p>;
 
   return (
-    <table>
+    <DataTable>
       <thead>
         <tr>
           <th>Agent</th>
@@ -106,6 +107,6 @@ export function PolicyCard({ merchant, merchantMode }: { merchant: PublicKey | n
           );
         })}
       </tbody>
-    </table>
+    </DataTable>
   );
 }
