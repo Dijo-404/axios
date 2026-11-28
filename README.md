@@ -31,7 +31,7 @@ Live app: TBD · Demo video (under 3:00): TBD · Program id and addresses: see t
 
 Deploy tx: [`2ARUGgfY…`](https://explorer.solana.com/tx/2ARUGgfYUpLHPQsAV3B5cTjKWPRYLzKFNcugdA48z5Ff3HCe7d8DUsaz5MFsZsp95LcyAMPXGSsEwfHzhKUaKDn?cluster=devnet) · Fund vault tx: [`5UpK1P7F…`](https://explorer.solana.com/tx/5UpK1P7F4ZNw3NQRxdATVgoitTaCRvUvJBcbvUeggwqbxnJ4Ws3fTnRVmP1piZ2GDQ2FY6veEADJU5V9P4CmcVQD?cluster=devnet)
 
-Live app: _pending Vercel (#12)_
+Live app: https://axios-xi-seven.vercel.app (Vercel, auto-deploys from `main`)
 <!-- /section:addresses -->
 
 <!-- section:whats-real -->
