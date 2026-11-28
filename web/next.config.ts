@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    // @anchor-lang/core 1.2.2 browser bundle has require("fs"); stub it for client builds.
+    resolveAlias: { fs: { browser: "./empty-fs.js" } },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
