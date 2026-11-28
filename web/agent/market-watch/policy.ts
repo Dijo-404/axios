@@ -55,14 +55,18 @@ export function decide(entry: WatchEntry, listing: Listing, match: Match | null,
   if (entry.kind === 'competitor') {
     const open = chain.receipts.filter((r) => r.status === 'open');
     const { cost, receiptsAffected } = rebateCost(observed, open, chain.now);
+    // Scraped text is untrusted: JSON-quote and cap it so it cannot forge the cost sentence the merchant signs on.
+    const q = (s: string) => JSON.stringify(s.slice(0, 120));
     const rationale =
-      `${listing.seller} lists "${listing.title}" at ${at}; same item (confidence ${match.confidence.toFixed(2)}). ` +
+      `${q(listing.seller)} lists ${q(listing.title)} at ${at}; same item (confidence ${match.confidence.toFixed(2)}). ` +
       `Cutting to ${at} costs ${formatTusdc(cost)} tUSDC across ${receiptsAffected} open receipt${receiptsAffected === 1 ? '' : 's'}.`;
     return done('propose', [`competitor listing, same item, ${at} below checkout ${formatTusdc(chain.price)}`], {
       proposal: { new_price: Number(observed), exposure: Number(cost), receipts_affected: receiptsAffected, rationale },
     });
   }
 
+  // Fail closed: only an explicit own_channel may reach attest, even if the caller skipped WatchEntry.parse.
+  if (entry.kind !== 'own_channel') return skip(`unknown kind ${JSON.stringify(entry.kind)}`);
   // 6
   if (match.confidence < MIN_ATTEST_CONFIDENCE) {
     return skip(`confidence below ${MIN_ATTEST_CONFIDENCE}: ${match.confidence}`);

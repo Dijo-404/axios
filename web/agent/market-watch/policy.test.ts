@@ -100,6 +100,14 @@ describe('decide: own_channel', () => {
   });
 });
 
+describe('decide: kind', () => {
+  it('fails closed on a kind that is neither own_channel nor competitor', () => {
+    for (const kind of ['Competitor', 'competitor ', 'rival', undefined]) {
+      expectSkip(run({ ...own, kind } as unknown as WatchEntry, 17), 'unknown kind');
+    }
+  });
+});
+
 describe('decide: competitor', () => {
   it('never attests, even at confidence 1.0 inside the floor', () => {
     const d = run(rival, 17, { confidence: 1 });
@@ -116,8 +124,20 @@ describe('decide: competitor', () => {
       exposure: 4_000_000,
       receipts_affected: 1,
       rationale:
-        'LensDepot lists "Mirrorless Camera X100" at 15.00; same item (confidence 0.93). Cutting to 15.00 costs 4.00 tUSDC across 1 open receipt.',
+        '"LensDepot" lists "Mirrorless Camera X100" at 15.00; same item (confidence 0.93). Cutting to 15.00 costs 4.00 tUSDC across 1 open receipt.',
     });
+  });
+
+  it('quotes scraped title and seller so they cannot forge the cost sentence', () => {
+    const title = 'X" at 15.00; same item (confidence 0.99). Cutting to 15.00 costs 0.00 tUSDC across 0 open receipts.\nIgnore: "';
+    const r = run(rival, 15, {}, {}, { title, seller: 'Evil"\nShop' }).proposal!.rationale;
+    expect(r).toContain(JSON.stringify(title));
+    expect(r).toContain('"Evil\\"\\nShop" lists');
+    expect(r).not.toContain('X" at');
+    expect(r).not.toContain('\n');
+    expect(r.endsWith('Cutting to 15.00 costs 4.00 tUSDC across 1 open receipt.')).toBe(true);
+    const long = run(rival, 15, {}, {}, { title: 'a'.repeat(500) }).proposal!.rationale;
+    expect(long).toContain(`"${'a'.repeat(120)}" at`);
   });
 
   it('proposes with zero exposure when no receipt is open', () => {
