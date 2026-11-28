@@ -1,10 +1,13 @@
 import { Button } from "@/components/ui/Button";
+import { SmoothScroll } from "@/components/ui/SmoothScroll";
 import { Tag } from "@/components/ui/Tag";
 
 // Placeholder hero: the landing page agent replaces this page. No Reveal on the headline, so it is the LCP without JS.
 export default function LandingPage() {
   return (
     <main className="flex flex-1 flex-col">
+      {/* Lenis on the landing only: /connect and the app keep native scroll. */}
+      <SmoothScroll />
       <section className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-6xl flex-col justify-center px-4 pb-20 pt-8">
         <div className="relative">
           <h1 className="origin-bottom-left -skew-x-6 font-display text-[clamp(3.75rem,13.5vw,11.5rem)] font-black uppercase leading-[0.84] tracking-[-0.01em] text-fg">

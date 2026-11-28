@@ -5,7 +5,7 @@ import { cx } from "@/components/ui/styles";
 export function Logo({ className }: { className?: string }) {
   return (
     <Link href="/" className={cx("inline-flex items-center gap-2 rounded-full px-2 py-1", className)}>
-      <span aria-hidden className="size-2 rounded-full bg-ember shadow-[0_0_12px_2px] shadow-ember/60" />
+      <span aria-hidden className="size-2 rounded-full bg-ember shadow-[0_0_12px_2px_rgb(255_90_31/0.6)]" />
       <span className="font-display text-xl font-extrabold uppercase leading-none tracking-[0.06em] text-fg">Axios</span>
     </Link>
   );

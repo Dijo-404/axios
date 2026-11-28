@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { DevnetBadge, Logo } from "@/components/shell/Brand";
-import { SmoothScroll } from "@/components/ui/SmoothScroll";
 
 const PAGES = [
   { href: "/shop", label: "Shop" },
@@ -10,12 +9,11 @@ const PAGES = [
   { href: "/agent", label: "Agent" },
 ] as const;
 
-/** Landing chrome: minimal header, Lenis smooth scroll, ember field behind the hero, footer. */
+/** Site chrome (landing + connect): minimal header, ember field behind the hero, footer. */
 export default function SiteLayout({ children }: { children: ReactNode }) {
   // overflow-clip keeps the tall ember field from making short pages scroll; no z-index here, so -z-2 stays below the grain.
   return (
     <div className="relative flex flex-1 flex-col overflow-clip">
-      <SmoothScroll />
       {/* Below the grain (z -1): near-black falling into the ember glow, faded out at the bottom. */}
       <div
         aria-hidden

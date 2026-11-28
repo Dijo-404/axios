@@ -52,8 +52,8 @@ interface Log {
 export default function AgentPage() {
   const program = useProgram();
   const { publicKey } = useWallet();
-  const merchant = useLiveAccount(MERCHANT, (d) => program.coder.accounts.decode<Merchant>("Merchant", d));
-  const product = useLiveAccount(PRODUCT, (d) => program.coder.accounts.decode<Product>("Product", d));
+  const merchant = useLiveAccount(MERCHANT, (d) => program.coder.accounts.decode<Merchant>("merchant", d));
+  const product = useLiveAccount(PRODUCT, (d) => program.coder.accounts.decode<Product>("product", d));
   const merchantMode = !!publicKey && !!merchant.data && publicKey.equals(merchant.data.authority);
 
   // Date.now() only in callbacks: under cacheComponents it must not run during prerender.

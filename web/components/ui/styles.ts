@@ -13,8 +13,8 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE =
   "group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium " +
-  "transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out-expo " +
-  "not-disabled:hover:-translate-y-0.5 motion-reduce:transform-none " +
+  "transition-[translate,transform,background-color,border-color,color,box-shadow] duration-200 ease-out-expo " +
+  "not-disabled:hover:-translate-y-0.5 motion-reduce:translate-none motion-reduce:transform-none " +
   "disabled:cursor-not-allowed disabled:opacity-40";
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -50,5 +50,5 @@ export function buttonClass({
 
 /** Text input / number input on the dark theme. */
 export const INPUT_CLASS =
-  "rounded-input border border-hairline-strong bg-fg/[0.03] px-3 py-1.5 text-sm text-fg num placeholder:text-faint " +
+  "rounded-input border border-hairline-strong bg-fg/[0.03] px-3 py-1.5 text-sm text-fg num placeholder:text-muted " +
   "transition-colors hover:border-fg/30 disabled:cursor-not-allowed disabled:opacity-50";
