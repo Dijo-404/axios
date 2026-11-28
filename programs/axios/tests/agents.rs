@@ -145,18 +145,27 @@ fn test_24_oracle_point_claimable() {
     skip_if_unimplemented(|| {
         let (s, agent) = agent_scenario();
         let Bought { receipt: r, .. } = ok(ix::buy(&s, BuyArgs::default()));
-        assert_eq!(receipt(&s, &r).first_point, 1);
+        let rc = receipt(&s, &r);
+        assert_eq!(rc.first_point, 1);
+        assert_eq!(rc.price_paid, 20_000_000);
+        assert_eq!(rc.max_rebate, 4_000_000);
         let NewPoint { index, .. } = ok(attest(&s, &agent, tusdc(17)));
         assert_eq!(index, 1);
 
-        let before = token_balance(&s, &s.buyer_ata);
+        let buyer = token_balance(&s, &s.buyer_ata);
+        let vault = token_balance(&s, &s.vault);
+        let reserved = fetch::<Merchant>(&s, &s.merchant).reserved;
         ok(ix::claim(&s, ClaimArgs::new(r, 1)));
-        assert_eq!(token_balance(&s, &s.buyer_ata), before + tusdc(3));
+        assert_eq!(token_balance(&s, &s.buyer_ata), buyer + 3_000_000);
+        assert_eq!(token_balance(&s, &s.vault), vault - 3_000_000);
         let rc = receipt(&s, &r);
         assert_eq!(rc.paid, tusdc(3));
         assert_eq!(rc.reserved, tusdc(1));
         assert!(rc.status == ReceiptStatus::Open);
-        assert_eq!(fetch::<Merchant>(&s, &s.merchant).reserved, tusdc(1));
+        let m = fetch::<Merchant>(&s, &s.merchant);
+        assert_eq!(m.total_paid, 3_000_000);
+        assert_eq!(m.reserved, reserved - 3_000_000);
+        assert_eq!(m.reserved, tusdc(1));
     })
 }
 
