@@ -59,7 +59,7 @@ export default function AgentPage() {
   const merchant = useLiveAccount(MERCHANT, (d) => program.coder.accounts.decode<Merchant>("merchant", d));
   const product = useLiveAccount(PRODUCT, (d) => program.coder.accounts.decode<Product>("product", d));
   const merchantMode = !!publicKey && !!merchant.data && publicKey.equals(merchant.data.authority);
-  const policy = usePolicies(MERCHANT);
+  const policy = usePolicies(MERCHANT, product.data?.pointCount.toString());
 
   // Date.now() only in callbacks: under cacheComponents it must not run during prerender.
   const [now, setNow] = useState<bigint | null>(null);

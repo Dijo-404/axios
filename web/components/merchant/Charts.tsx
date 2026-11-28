@@ -14,6 +14,7 @@ import { formatTusdc } from "@/lib/format";
 import {
   discountPct,
   priceSeries,
+  rebatesPaid,
   releaseBuckets,
   revenue,
   statusCounts,
@@ -34,7 +35,6 @@ export function MerchantCharts({
   vault,
   reserved,
   price,
-  totalPaid,
   graceSecs,
   points,
   receipts,
@@ -43,7 +43,6 @@ export function MerchantCharts({
   vault: Amount;
   reserved: Amount;
   price: Amount;
-  totalPaid: Amount;
   graceSecs: Amount;
   points: ProgramAccount<PricePoint>[] | null;
   receipts: ProgramAccount<Receipt>[] | null;
@@ -69,7 +68,7 @@ export function MerchantCharts({
         now={now}
         className="lg:col-span-2"
       />
-      <RebateChart receipts={rcs} history={history} totalPaid={totalPaid} className="md:col-span-2 lg:col-span-2" />
+      <RebateChart receipts={rcs} history={history} className="md:col-span-2 lg:col-span-2" />
     </section>
   );
 }
@@ -311,20 +310,26 @@ function StatusChart({
 function RebateChart({
   receipts,
   history,
-  totalPaid,
   className,
 }: {
   receipts: { key: string; r: ReturnType<typeof toReceiptLike> }[] | null;
   history: HistoryEvent[] | null;
-  totalPaid: Amount;
   className?: string;
 }) {
-  const ready = receipts !== null && totalPaid !== null;
-  const issued = (history ?? [])
-    .filter((e) => e.name === "ReceiptIssued")
-    .map((e) => ({ receipt: e.data.receipt.toString(), pricePaid: BigInt(e.data.pricePaid.toString()) }));
+  const ready = receipts !== null;
+  const events = (name: string) => (history ?? []).filter((e) => e.name === name);
+  const issued = events("ReceiptIssued").map((e) => ({
+    receipt: e.data.receipt.toString(),
+    pricePaid: BigInt(e.data.pricePaid.toString()),
+  }));
+  const claimed = events("RebateClaimed").map((e) => ({
+    receipt: e.data.receipt.toString(),
+    paid: BigInt(e.data.paid.toString()),
+  }));
+  // Rebates over the same receipts as revenue (not merchant.totalPaid, which is all time): see rebatesPaid.
   const rev = ready ? revenue(receipts.map((x) => ({ key: x.key, pricePaid: x.r.pricePaid })), issued) : BigInt(0);
-  const pct = ready ? discountPct(totalPaid, rev) : null;
+  const paid = ready ? rebatesPaid(receipts.map((x) => ({ key: x.key, paid: x.r.paid })), issued, claimed) : BigInt(0);
+  const pct = ready ? discountPct(paid, rev) : null;
   return (
     <ChartCard
       className={className}
@@ -332,7 +337,7 @@ function RebateChart({
       caption={pct === null ? "What the guarantee has cost, as a share of sales." : `Buyers got back ${pct.toFixed(2)}% of what they paid.`}
       summary={
         ready && pct !== null
-          ? `Revenue ${formatTusdc(rev)} tUSDC, rebates paid ${formatTusdc(totalPaid)} tUSDC, effective discount ${pct.toFixed(2)}%.`
+          ? `Revenue ${formatTusdc(rev)} tUSDC, rebates paid ${formatTusdc(paid)} tUSDC, effective discount ${pct.toFixed(2)}%. Counted over receipts on-chain plus closed ones bought in the last 25 transactions.`
           : "No revenue yet."
       }
       empty={
@@ -350,8 +355,8 @@ function RebateChart({
             {(
               [
                 ["Revenue", rev, GRID],
-                ["Rebates paid", totalPaid, SERIES.coral],
-                ["Net", rev - totalPaid, null],
+                ["Rebates paid", paid, SERIES.coral],
+                ["Net", rev - paid, null],
               ] as const
             ).map(([term, v, color]) => (
               <div key={term} className="min-w-0">

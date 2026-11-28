@@ -113,6 +113,25 @@ export function revenue(
   return sum;
 }
 
+/**
+ * Rebates paid on the same receipts revenue() counts, so the share never mixes all-time and recent figures:
+ * `paid` on every receipt still on-chain, plus, for closed receipts with a recent ReceiptIssued event, the highest
+ * cumulative `paid` among their RebateClaimed events.
+ */
+export function rebatesPaid(
+  receipts: { key: string; paid: bigint }[],
+  issued: { receipt: string }[],
+  claimed: { receipt: string; paid: bigint }[],
+): bigint {
+  const onChain = new Set(receipts.map((r) => r.key));
+  const last = new Map<string, bigint>();
+  for (const c of claimed) if (c.paid > (last.get(c.receipt) ?? ZERO)) last.set(c.receipt, c.paid);
+  let sum = ZERO;
+  for (const r of receipts) sum += r.paid;
+  for (const k of new Set(issued.map((e) => e.receipt))) if (!onChain.has(k)) sum += last.get(k) ?? ZERO;
+  return sum;
+}
+
 /** Rebates as a percent of revenue, to 2 decimals (floored, like every amount here). null without revenue. */
 export function discountPct(rebates: bigint, revenueBase: bigint): number | null {
   if (revenueBase <= ZERO) return null;

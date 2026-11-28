@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PointLike, ReceiptLike } from "../rebate";
-import { discountPct, priceSeries, releaseBuckets, revenue, statusCounts, vaultSplit } from "./merchant";
+import { discountPct, priceSeries, rebatesPaid, releaseBuckets, revenue, statusCounts, vaultSplit } from "./merchant";
 
 const b = (n: number) => BigInt(Math.round(n * 1e6));
 const receipt = (over: Partial<ReceiptLike> = {}): ReceiptLike => ({
@@ -116,6 +116,26 @@ describe("revenue and discountPct", () => {
       ],
     );
     expect(total).toBe(b(56));
+  });
+  it("counts rebates over the same receipts as revenue", () => {
+    const paid = rebatesPaid(
+      [
+        { key: "a", paid: b(4) },
+        { key: "b", paid: b(0) },
+      ],
+      [
+        { receipt: "a" },
+        { receipt: "c" },
+        { receipt: "c" },
+      ],
+      [
+        { receipt: "a", paid: b(9) }, // on-chain `paid` wins over events
+        { receipt: "c", paid: b(4) },
+        { receipt: "c", paid: b(2) }, // cumulative: the highest one counts, not the sum
+        { receipt: "d", paid: b(4) }, // its buy is outside the window, so it is not in revenue either
+      ],
+    );
+    expect(paid).toBe(b(8));
   });
   it("floors the discount to 2 decimals and is null without revenue", () => {
     expect(discountPct(b(4), b(56))).toBe(7.14);

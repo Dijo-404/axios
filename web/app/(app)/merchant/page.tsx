@@ -144,7 +144,6 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         vault={vault}
         reserved={reserved}
         price={productAcc ? big(productAcc.price) : null}
-        totalPaid={merchantAcc ? big(merchantAcc.totalPaid) : null}
         graceSecs={merchantAcc ? big(merchantAcc.claimGraceSecs) : null}
         points={points.data}
         receipts={receipts.data}

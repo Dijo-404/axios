@@ -7,8 +7,11 @@ import type { AgentPolicy } from "@/lib/accounts";
 import { useOnRefetch } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
 
-/** Every AgentPolicy of the merchant, reloaded on each refetch event (moved out of PolicyCard so the ring shares it). */
-export function usePolicies(merchant: PublicKey | null): {
+/**
+ * Every AgentPolicy of the merchant, reloaded on each refetch event and whenever `key` changes (moved out of
+ * PolicyCard so the ring shares it). Pass the product's point count: a server-side attest bumps it without a refetch.
+ */
+export function usePolicies(merchant: PublicKey | null, key?: string): {
   policies: ProgramAccount<AgentPolicy>[] | null;
   error: string | null;
 } {
@@ -27,7 +30,7 @@ export function usePolicies(merchant: PublicKey | null): {
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [program, merchant]);
-  useEffect(load, [load]);
+  useEffect(load, [load, key]);
   useOnRefetch(load);
 
   return { policies, error };
