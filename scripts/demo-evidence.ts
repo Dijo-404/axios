@@ -41,9 +41,9 @@ function loadKey(cluster: string, name: string): Keypair {
 
 async function main() {
   const cluster = parseCluster();
-  const url = cluster === "localnet" ? "http://127.0.0.1:8899" : (process.env.NEXT_PUBLIC_RPC_URL ?? "https://api.devnet.solana.com");
+  const url = cluster === "localnet" ? (process.env.LOCALNET_RPC_URL ?? "http://127.0.0.1:8899") : (process.env.NEXT_PUBLIC_RPC_URL ?? "https://api.devnet.solana.com");
   const exTx = (sig: string) =>
-    `https://explorer.solana.com/tx/${sig}?${cluster === "localnet" ? "cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8899" : "cluster=devnet"}`;
+    `https://explorer.solana.com/tx/${sig}?${cluster === "localnet" ? `cluster=custom&customUrl=${encodeURIComponent(process.env.LOCALNET_RPC_URL ?? "http://127.0.0.1:8899")}` : "cluster=devnet"}`;
   const connection = new Connection(url, "confirmed");
   const program = getReadonlyProgram(connection);
   const id = program.programId;

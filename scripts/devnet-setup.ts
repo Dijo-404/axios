@@ -30,7 +30,8 @@ import type { Axios } from "../web/lib/idl/axios";
 import { agentPolicyPda, merchantPda, pricePointPda, productPda, skuBytes, vaultPda } from "../web/lib/pda";
 
 const ROOT = path.resolve(__dirname, "..");
-const RPC = { localnet: "http://127.0.0.1:8899", devnet: "https://api.devnet.solana.com" } as const;
+// LOCALNET_RPC_URL lets a validator run on a non-default port (parallel worktrees).
+const RPC = { localnet: process.env.LOCALNET_RPC_URL ?? "http://127.0.0.1:8899", devnet: "https://api.devnet.solana.com" } as const;
 const SKU = "CAMKIT-01";
 const PRICE = 20_000_000;
 const CAP_BPS = 2000;
