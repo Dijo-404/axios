@@ -23,8 +23,22 @@ const program = () =>
 /** Receipt, its product's points and the merchant's grace, or null when the receipt does not exist. */
 export async function readClaim(receipt: string): Promise<ClaimData | null> {
   const p = program();
-  const raw = await p.account.receipt.fetchNullable(new PublicKey(receipt), "confirmed");
-  if (!raw) return null;
+  let key: PublicKey;
+  try {
+    key = new PublicKey(receipt);
+  } catch {
+    return null;
+  }
+  // A wallet, product or any non-Receipt account here is "no receipt", not a server error (that showed React #441).
+  // RPC failures still throw.
+  const info = await p.provider.connection.getAccountInfo(key, "confirmed");
+  if (!info || !info.owner.equals(p.programId)) return null;
+  let raw: Awaited<ReturnType<typeof p.account.receipt.fetch>>;
+  try {
+    raw = p.coder.accounts.decode("receipt", info.data);
+  } catch {
+    return null;
+  }
   const [points, merchant] = await Promise.all([fetchPricePoints(p, raw.product), fetchMerchant(p, raw.merchant)]);
   if (!merchant) throw new Error(`Merchant ${raw.merchant.toBase58()} not found`);
   return {
