@@ -48,6 +48,9 @@ async function main() {
   let paused = process.argv.includes("--paused") || process.env.KEEPER_PAUSED === "1";
   const inFlight = new Set<string>(); // receipts with a claim being sent: a log event and a sweep never double-send
   const scheduled = new Set<string>(); // receipts with a final-sweep timer
+  const sweeping = new Set<string>(); // products being swept: one sweep per product at a time
+  const again = new Set<string>(); // products asked for mid-sweep: one rerun catches points the running sweep read too early
+  let fullSweeping = false;
 
   async function claim(p: ClaimPlan) {
     const what = `${formatTusdc(p.amount)} tUSDC for buyer ${p.buyer} receipt ${p.receipt} point #${p.pointIndex}`;
@@ -82,7 +85,8 @@ async function main() {
       fetchDelegatedReceipts(program, keeper.publicKey, product),
       fetchPricePoints(program, product),
     ]);
-    const delegated: DelegatedReceipt[] = receipts.map((r) => ({
+    // Only our merchant's receipts: graceSecs is that merchant's, and foreign receipts would spend our fee SOL.
+    const delegated: DelegatedReceipt[] = receipts.filter((r) => r.account.merchant.equals(merchant)).map((r) => ({
       pubkey: r.publicKey.toBase58(),
       product: product.toBase58(),
       buyer: r.account.buyer.toBase58(),
@@ -101,20 +105,36 @@ async function main() {
 
   async function sweep(products: PublicKey[]) {
     for (const product of products) {
+      const key = product.toBase58();
+      if (sweeping.has(key)) {
+        again.add(key);
+        continue;
+      }
+      sweeping.add(key);
       try {
-        await sweepProduct(product);
-      } catch (e) {
-        console.error(`sweep of product ${product.toBase58()} failed:`, e);
+        do {
+          again.delete(key);
+          try {
+            await sweepProduct(product);
+          } catch (e) {
+            console.error(`sweep of product ${key} failed:`, e);
+          }
+        } while (again.has(key));
+      } finally {
+        sweeping.delete(key);
       }
     }
   }
 
   async function fullSweep() {
+    fullSweeping = true;
     try {
       const products = await program.account.product.all([{ memcmp: { offset: 8, bytes: merchant.toBase58() } }]);
       await sweep(products.map((p) => p.publicKey));
     } catch (e) {
       console.error("full sweep failed:", e);
+    } finally {
+      fullSweeping = false;
     }
   }
 
@@ -124,7 +144,9 @@ async function main() {
       if (logs.err) return;
       try {
         for (const ev of parseEvents(program, logs.logs)) {
-          if (/^price(set|attested)$/i.test(ev.name)) void sweep([ev.data.product as PublicKey]);
+          // Anyone can create a merchant: ignore other merchants' events so they cannot drive our RPC calls and fees.
+          if (!/^price(set|attested)$/i.test(ev.name) || !(ev.data.merchant as PublicKey).equals(merchant)) continue;
+          void sweep([ev.data.product as PublicKey]);
         }
       } catch (e) {
         console.error("log parse failed:", e);
@@ -132,7 +154,8 @@ async function main() {
     },
     "confirmed",
   );
-  setInterval(() => void fullSweep(), SWEEP_MS);
+  // A slow claim can outlast the 60 s tick; skip the tick, the running sweep covers it. Resume (Enter) never skips.
+  setInterval(() => void (fullSweeping || fullSweep()), SWEEP_MS);
 
   if (paused) {
     console.log("[paused] sending nothing; press Enter to resume");
