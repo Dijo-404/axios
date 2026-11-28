@@ -1,5 +1,5 @@
 {
-  "name": "axios-v2",
+  "name": "axios-monorepo",
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "engines": {
