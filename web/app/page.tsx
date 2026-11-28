@@ -2,6 +2,7 @@
 
 import { Checkout } from "@/components/buyer/Checkout";
 import { PRODUCT } from "@/components/buyer/common";
+import PayQr from "@/components/buyer/PayQr";
 import { ProductCard } from "@/components/buyer/ProductCard";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
@@ -20,6 +21,7 @@ export default function ProductPage() {
           <ProductCard product={product.data} />
           <Checkout productKey={PRODUCT} product={product.data} />
           {/* solana-pay: <PayQr /> */}
+          <PayQr product={process.env.NEXT_PUBLIC_PRODUCT!} />
         </>
       ) : (
         <p className="text-muted">
