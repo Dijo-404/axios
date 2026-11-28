@@ -39,8 +39,6 @@ const GRACE_SECS = 30;
 const VAULT_TARGET = BigInt(200_000_000);
 const BUYER_TUSDC = BigInt(1_000_000_000);
 const SOL = (n: number) => Math.round(n * LAMPORTS_PER_SOL);
-const ex = (kind: "address" | "tx", id: PublicKey | string) =>
-  `https://explorer.solana.com/${kind}/${id.toString()}?cluster=devnet`;
 
 function parseCluster(argv: string[]): keyof typeof RPC {
   const args = argv.filter((a) => a !== "--");
@@ -78,6 +76,9 @@ function mergeEnv(text: string, updates: Record<string, string>): string {
 
 async function main() {
   const cluster = parseCluster(process.argv.slice(2));
+  // Same query as web/lib/explorer.ts: localnet links point the explorer at the local RPC.
+  const q = cluster === "localnet" ? `cluster=custom&customUrl=${encodeURIComponent(RPC.localnet)}` : "cluster=devnet";
+  const ex = (kind: "address" | "tx", id: PublicKey | string) => `https://explorer.solana.com/${kind}/${id.toString()}?${q}`;
   const idl = JSON.parse(fs.readFileSync(path.join(ROOT, "web/lib/idl/axios.json"), "utf8")) as Axios;
   // pda.ts reads this lazily; it must be set before the first PDA helper call (D23).
   process.env.NEXT_PUBLIC_PROGRAM_ID = idl.address;
