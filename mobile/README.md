@@ -63,7 +63,7 @@ The app reads devnet through `https://api.devnet.solana.com` and calls the deplo
 2. On the phone, open the file and allow installs from that source. With a cable or an emulator, run `adb install axios-seeker.apk` instead.
 3. Open **Axios**, tap **Connect**, approve in your devnet wallet, then **Buy for 20.00 tUSDC** and approve again.
 
-The release APK contains its JavaScript bundle, so it runs without Metro. It is signed with the template's debug keystore: you can sideload it, but it is not a Play Store build.
+The release APK contains its JavaScript bundle, so it runs without Metro. It is signed with the app's own release key, whose fingerprint is the only one in [`assetlinks.json`](https://axios-xi-seven.vercel.app/.well-known/assetlinks.json), so wallets can verify the app. You can sideload it, but it is not a Play Store build.
 
 ## Develop
 
@@ -82,6 +82,8 @@ npm run lint:check
 `mobile/` is a separate npm project. It is not part of the root pnpm workspace.
 
 ## Build the release APK
+
+These steps sign with Expo's debug keystore. The published APK is re-signed with the app's private release key (not in the repo), so only it matches `assetlinks.json`; a locally built APK installs and runs, but wallets show it as unverified.
 
 ```bash
 cd mobile
