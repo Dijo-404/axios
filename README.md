@@ -106,7 +106,51 @@ The program-side limits (AgentPolicy, the claim delegate, tests 21–27) are par
 <!-- /section:agents -->
 
 <!-- section:tests -->
-_TODO_
+## Tests
+
+Run on `main` @ `9fdd90f` (2026-11-28 11:52 UTC), fresh checkout. Every suite passes with 0 skipped: 63 program tests and 142 web tests.
+
+| Suite | Tests | File | Result |
+| --- | --- | --- | --- |
+| Program unit (math, sizes, offsets) | — | `programs/axios/src` (unit tests) | pass (17/17) |
+| Harness smoke | — | `programs/axios/tests/smoke.rs` | pass (11/11) |
+| Claim and payout | 1–5 + 3 extra | `programs/axios/tests/claim.rs` | pass (8/8) |
+| Windows and expiry | 6–10 + 2 extra | `programs/axios/tests/windows.rs` | pass (7/7) |
+| Guards | 11–19 + 2 extra | `programs/axios/tests/guards.rs` | pass (11/11) |
+| Agents and delegate | 21–27 + cross-merchant | `programs/axios/tests/agents.rs` | pass (8/8) |
+| Property | 20 | `programs/axios/tests/property.rs` | pass (1/1) |
+| Web vitest (11 files, live LLM and localnet e2e included) | — | `web/**/*.test.ts` | pass (142/142) |
+
+```bash
+anchor build
+pnpm idl:check                          # exit 0, no IDL diff
+AXIOS_NO_SKIP=1 cargo test -p axios     # a harness skip fails the test
+AXIOS_NO_SKIP=1 pnpm test               # = anchor test: build, then cargo test
+AXIOS_E2E=1 LLM_API_KEY=... pnpm --filter web test   # needs a fresh `pnpm localnet`; without the two env vars, 4 tests skip
+```
+
+The `localnet e2e` group reads `web/.env.local`, so that file must point at localnet. Without Supabase keys, it logs nothing. The `match (live)` group makes 3 real LLM calls.
+
+```text
+     Running unittests src/lib.rs
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/agents.rs
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
+     Running tests/claim.rs
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+     Running tests/guards.rs
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+     Running tests/property.rs
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.29s
+     Running tests/smoke.rs
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+     Running tests/windows.rs
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+   Doc-tests axios
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+ Test Files  11 passed (11)
+      Tests  142 passed (142)
+```
 <!-- /section:tests -->
 
 <!-- section:dev -->
