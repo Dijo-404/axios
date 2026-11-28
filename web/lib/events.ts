@@ -15,6 +15,16 @@ export function parseEvents(program: Program<Axios>, logs: string[]): AxiosEvent
   }));
 }
 
+/**
+ * getTransactions for `signatures`, result i being the tx of signature i (null if not found).
+ * web3.js returns a JSON-RPC batch in the server's order, and public devnet RPC can swap neighbours.
+ */
+export async function getTransactionsInOrder(connection: Connection, signatures: string[]) {
+  const txs = await connection.getTransactions(signatures, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+  const bySig = new Map(txs.flatMap((tx) => (tx ? [[tx.transaction.signatures[0], tx] as const] : [])));
+  return signatures.map((s) => bySig.get(s) ?? null);
+}
+
 /** Events from the merchant's last `limit` transactions, newest first. Failed transactions are skipped (D13). */
 export async function fetchHistory(
   connection: Connection,
@@ -24,10 +34,7 @@ export async function fetchHistory(
 ): Promise<HistoryEvent[]> {
   const sigs = await connection.getSignaturesForAddress(merchant, { limit }, "confirmed");
   if (sigs.length === 0) return [];
-  const txs = await connection.getTransactions(
-    sigs.map((s) => s.signature),
-    { commitment: "confirmed", maxSupportedTransactionVersion: 0 },
-  );
+  const txs = await getTransactionsInOrder(connection, sigs.map((s) => s.signature));
   const out: HistoryEvent[] = [];
   // getSignaturesForAddress is newest first; keep that order.
   txs.forEach((tx, i) => {
