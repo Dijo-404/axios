@@ -13,7 +13,7 @@ Axios is a price-drop guarantee enforced by a Solana program. If the store sells
 
 Demo numbers (tUSDC, 6 decimals): the buyer pays 20, a 20% cap reserves 4 in the merchant vault, the store cuts the price to 16, and the buyer claims 4. A second claim fails. A store that cuts to 16 and immediately restores 20 still owes 4.
 
-Live app: https://axios-xi-seven.vercel.app · Demo video (under 3:00): TBD · Program id and addresses: see the Addresses section.
+Live app: https://axios-xi-seven.vercel.app · Demo video (2:00): TBD · Program id and addresses: see the Addresses section.
 <!-- /section:story -->
 
 <!-- section:built -->
@@ -40,6 +40,12 @@ Deploy tx: [`2ARUGgfY…`](https://explorer.solana.com/tx/2ARUGgfYUpLHPQsAV3B5cT
 Live app: https://axios-xi-seven.vercel.app (Vercel, auto-deploys from `main`)
 <!-- /section:addresses -->
 
+<!-- section:interface -->
+## Interface
+
+A light editorial design: cream canvas, near-black type, mono numbers and bold colour cards for the key figures. `/` is the landing page (the problem, how it works, the agents, ways to pay, proof). **Launch app** opens `/connect`, which connects a wallet and sends the merchant authority to `/merchant` and every other wallet to `/shop`. The app pages are `/shop` (product, checkout, Solana Pay QR, Pay with Pollar), `/receipts`, `/claim/<receipt>` (also the Blink URL), `/merchant` (vault, prices, price history) and `/agent` (Market Watch runs and proposals). Animations are off under `prefers-reduced-motion`.
+<!-- /section:interface -->
+
 <!-- section:whats-real -->
 ## What's real
 
@@ -49,16 +55,16 @@ Live app: https://axios-xi-seven.vercel.app (Vercel, auto-deploys from `main`)
 | Checkout price, cap and window are set by the merchant, not the buyer | Yes | `buy` reads Product; tests 16–18 |
 | Max rebate reserved at sale; underfunded checkouts rejected | Yes | Test 14; Reserved on the dashboard |
 | Buyer receives `min(drop, cap)` from the vault | Yes | Claim tx; tests 1, 3, 4 |
-| Cutting then restoring the price still pays | Yes | Test 5; demo 0:35 |
+| Cutting then restoring the price still pays | Yes | Test 5; demo cut-and-restore scene |
 | Second claim fails | Yes | Test 2; demo retry log |
 | Unclaimed reservations return after expiry | Yes | Tests 9–10; demo expire tx |
 | Agent permissions are enforced on-chain (floor, cooldown, revocation) | Yes | AgentPolicy account; tests 21–23 |
 | Market Watch uses an LLM to decide whether a listing is the same item | Yes | Localnet run with real `claude-haiku-5-5` calls: rival kit at 15 judged the same item (0.95), so it proposed the cut (4 tUSDC across 1 receipt); body-only judged not the same item (0.97), so it skipped; own-channel 16.50 attested as an Oracle point with an evidence hash. Live matcher tests in `web/agent/market-watch/match.test.ts`. The listings came from the mock pages (Firecrawl cannot reach localhost) |
 | The LLM can move money or sign transactions | No | It has read-only tools; plain-code policy and the agent key sign; the program bounds the result |
-| Claim Keeper claims for opted-in buyers, paying only the buyer | Yes | Tests 25–27. Localnet run of `pnpm --filter web keeper`: it claimed 4.00 tUSDC into the opted-in buyer's account within about 0.5 s of `set_price 15`, and it paid only the fee (it has no tUSDC account). It never touched the undelegated receipt or another merchant's receipt. The devnet claim tx from the 1:35 scene is added after recording |
+| Claim Keeper claims for opted-in buyers, paying only the buyer | Yes | Tests 25–27. Localnet run of `pnpm --filter web keeper`: it claimed 4.00 tUSDC into the opted-in buyer's account within about 0.5 s of `set_price 15`, and it paid only the fee (it has no tUSDC account). It never touched the undelegated receipt or another merchant's receipt. The devnet claim tx from the agent scene is added after recording |
 | Cheaper prices on the store's other channels detected trustlessly | No | The agent attests with an evidence hash; this build trusts the agent's same-item judgment within the floor |
 | Official USDC or mainnet | No | Custom 6-decimal tUSDC on devnet |
-| Solana Pay and Pollar checkout | Yes | Transaction request [`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts) returns the same `buy` as the site (`buildBuy`, price read at request time); QR on `/`. Simulated on devnet; phone-wallet scan pending. "Pay with Pollar" on `/` ([`PollarCheckout.tsx`](web/components/buyer/PollarCheckout.tsx)) signs that same `buy` with the buyer's own wallet via Pollar Sign In With Solana + `signSolanaTransaction`, then sends it to devnet. Built, unit-tested, and the Pollar login modal renders against the Test-mode app; a real Phantom sign on devnet is pending |
+| Solana Pay and Pollar checkout | Yes | Transaction request [`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts) returns the same `buy` as the site (`buildBuy`, price read at request time); QR on `/shop`. Simulated on devnet; phone-wallet scan pending. "Pay with Pollar" on `/shop` ([`PollarCheckout.tsx`](web/components/buyer/PollarCheckout.tsx)) signs that same `buy` with the buyer's own wallet via Pollar Sign In With Solana + `signSolanaTransaction`, then sends it to devnet. Built, unit-tested, and the Pollar login modal renders against the Test-mode app; a real Phantom sign on devnet is pending |
 <!-- /section:whats-real -->
 
 <!-- section:trust -->
@@ -88,6 +94,12 @@ Worst case if the Market Watch key leaks: one attestation per cooldown period, n
 
 Only two arrows lead to a signature: the agent key signing `attest_price`, limited by AgentPolicy, and the merchant's wallet signing `set_price`. Competitor prices stop at a proposal.
 
+How Market Watch maps to the Agentic track ideas:
+
+- Agent with spending limits: the `AgentPolicy` account holds a price floor (`max_drop_bps`), a cooldown and revocation (`active`), and `attest_price` checks all three on-chain.
+- Verifiable AI: each attestation stores the sha256 of the scraped evidence in the on-chain PricePoint (`evidence`). The evidence JSON is public at `evidence/<sha256>.json` in the Supabase bucket, so anyone can hash it and compare.
+- Confirmation before signing: a competitor price only produces a proposal. The merchant approves it on `/agent` and signs `set_price` with their own wallet.
+
 **Market Watch** (`web/agent/market-watch/`):
 
 - Model: `claude-haiku-5-5`, called through the Anthropic Messages API with plain `fetch` and tool use (D22). The optional `LLM_MODEL` env var overrides it.
@@ -112,7 +124,7 @@ The program-side limits (AgentPolicy, the claim delegate, tests 21–27) are par
 
 **User flow.**
 
-1. On the product page (`/`), the buyer clicks **Pay with Pollar**.
+1. On the shop page (`/shop`), the buyer clicks **Pay with Pollar**.
 2. Pollar's login modal opens. The buyer picks **Solana Wallet → Phantom** (Sign In With Solana).
 3. The app requests the `buy` transaction for that wallet and shows the price and the maximum rebate.
 4. Pollar's `signSolanaTransaction` passes the transaction to Phantom, and the buyer approves it.
@@ -179,7 +191,9 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 <!-- section:dev -->
 ## Development
 
-Toolchain: the versions in `Anchor.toml [toolchain]` and `rust-toolchain.toml` (see Toolchain below). Select Anchor with `avm use 1.2.2`.
+Toolchain: the versions in `Anchor.toml [toolchain]` and `rust-toolchain.toml` (see Toolchain below). Select Anchor with `avm use 1.2.2`. Node 26 and pnpm 12.23.0 (`corepack enable`) for the scripts and the web app.
+
+### Program
 
 ```bash
 pnpm install
@@ -198,6 +212,54 @@ Program tests are Rust, in `programs/axios/tests/*.rs`, on the in-process LiteSV
 - Call `scenario()` inside the `skip_if_unimplemented` closure, because setting it up already calls handlers.
 - The LiteSVM clock starts at `T0` (`1_800_000_000`) and moves only with `set_clock` / `warp`.
 - Test names are `test_NN_<slug>` (two-digit `NN`, so the filter `test_02_` cannot match tests 20–27) or `extra_<slug>`.
+
+### Web app (`web/`)
+
+The app reads its addresses from `web/.env.local` (gitignored, never committed). Start from the template:
+
+```bash
+pnpm install
+cp .env.example web/.env.local
+```
+
+**Against the live devnet deployment**, fill in the public values from the Devnet deployment table:
+
+```bash
+NEXT_PUBLIC_RPC_URL=https://api.devnet.solana.com
+NEXT_PUBLIC_PROGRAM_ID=9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT
+NEXT_PUBLIC_MINT=8BQZGGg9xiP1kXkTjbGDACLwGm4cQcQB83GN9N5ueZyX
+# the Merchant PDA, not the merchant wallet
+NEXT_PUBLIC_MERCHANT=7wcJsgJrL5MaAmWHf9nTErg3gWwvhsUBU2eF43Km4RMo
+NEXT_PUBLIC_PRODUCT=EPoNP1uz6uzpg6E4RWQmahrmyLetqe9M94VDNmivenHz
+NEXT_PUBLIC_KEEPER_PUBKEY=CWbRLnhYMbn8dG6yWPgRXNFCX5HGuuKPBZx6Thr3P3Es
+```
+
+Every page loads with these, but buying needs devnet tUSDC, which only the mint authority in the owner's `.keys/` can mint. For a full run, use localnet.
+
+**On localnet** (everything local, no devnet transactions):
+
+```bash
+pnpm localnet               # anchor build, solana-test-validator with the program, then `pnpm run setup --cluster localnet`
+pnpm --filter web dev       # second terminal: http://localhost:3000
+```
+
+`pnpm run setup --cluster localnet|devnet` (`scripts/devnet-setup.ts`) is idempotent. It creates or reuses keys in `.keys/` (gitignored), mints tUSDC (1,000 to each of `buyer1` and `buyer2`), lists CAMKIT-01, funds the vault, grants the Market Watch agent, and merges the addresses and agent keypairs into `web/.env.local`. `.keys/merchant.json` is the merchant authority that `/connect` sends to `/merchant`. Use `pnpm run setup`, not `pnpm setup` (a pnpm built-in). The devnet run is for the owner's keys only: it never airdrops (fund `.keys/deployer.json` by hand), and the program id is fixed.
+
+Other commands: `pnpm --filter web test` (vitest), `pnpm --filter web lint`, `pnpm --filter web build`, `pnpm --filter web agent` (one Market Watch tick) and `pnpm --filter web keeper` (Claim Keeper). After a program change, run `pnpm sync-idl` to copy the IDL into `web/lib/idl`.
+
+Optional server-only variables (in `web/.env.local` locally, in the Vercel project settings in production):
+
+| Variable | Used for | Without it |
+| --- | --- | --- |
+| `LLM_API_KEY` | Market Watch's same-item judgment (Anthropic Messages API) | Market Watch cannot judge listings |
+| `FIRECRAWL_API_KEY` | Live scraping of the watch list | It reads the mock pages `/mock/store` and `/mock/rival` |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Run log and evidence bucket. Apply `supabase/migrations/0001_agent_runs.sql` once (for example in the Supabase SQL editor) | No log; the run still works |
+| `MARKET_WATCH_KEYPAIR`, `CLAIM_KEEPER_KEYPAIR` | Agent signing keys, base58 (setup writes them) | Market Watch cannot attest; the keeper does not start |
+| `CRON_SECRET` | Bearer token for `GET /api/agent/tick` | The tick route returns 401 |
+| `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` | Pay with Pollar (Test-mode key from dashboard.pollar.xyz) | The Pollar checkout is hidden |
+| `LLM_MODEL`, `SITE_URL` | Override the model and the base URL of the watch-list pages | `claude-haiku-5-5`; the Vercel production URL, then `http://localhost:3000` |
+
+Deploy: Vercel builds `web/` and auto-deploys from `main`. `web/vercel.json` holds the daily cron for `/api/agent/tick`.
 <!-- /section:dev -->
 
 <!-- section:versions -->

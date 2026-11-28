@@ -5,9 +5,10 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 import { PayAnyWay } from "@/components/landing/PayAnyWay";
 import { Problem } from "@/components/landing/Problem";
 import { Proof } from "@/components/landing/Proof";
+import { StackMarquee } from "@/components/landing/StackMarquee";
 import { SmoothScroll } from "@/components/ui/SmoothScroll";
 
-// Colour rhythm down the page: cream hero, coral card, cream, forest band, peach card, navy band, cream CTA.
+// Colour rhythm down the page: cream hero, coral card, cream, forest band, peach card, navy band, soft CTA + stack strip.
 export default function LandingPage() {
   return (
     <main className="flex flex-1 flex-col">
@@ -20,6 +21,7 @@ export default function LandingPage() {
       <PayAnyWay />
       <Proof />
       <CtaBand />
+      <StackMarquee />
     </main>
   );
 }

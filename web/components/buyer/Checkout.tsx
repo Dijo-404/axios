@@ -6,6 +6,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import type { PublicKey } from "@solana/web3.js";
 import { AccountLayout, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { ArrowCircle } from "@/components/ui/Button";
+import { Magnetic } from "@/components/ui/Magnetic";
 import { Panel } from "@/components/ui/Panel";
 import { buttonClass } from "@/components/ui/styles";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
@@ -99,30 +100,33 @@ export function Checkout({ productKey, product }: { productKey: PublicKey; produ
           </span>
         </label>
       )}
-      <TxButton
-        className={buttonClass({ variant: "arrow", size: "lg", className: "mt-5 w-full" })}
-        disabled={reason !== null}
-        build={() => {
-          if (!publicKey) throw new Error("Connect a wallet first");
-          setError(null);
-          setBought(false);
-          // expectedPrice is the price on screen, so the program's slippage guard rejects a change made after this click.
-          return buildBuy({
-            program,
-            buyer: publicKey,
-            product: productKey,
-            expectedPrice: price,
-            claimDelegate: optIn ? KEEPER : null,
-          });
-        }}
-        onDone={() => setBought(true)}
-        onError={(e) =>
-          setError(isProgramError(e, "PriceChanged") ? "The price changed. Check the new price and buy again." : null)
-        }
-      >
-        <span>Buy for {formatTusdc(price)} tUSDC</span>
-        <ArrowCircle size="lg" />
-      </TxButton>
+      {/* The hit area stays put; only the pill drifts toward the pointer. */}
+      <Magnetic strength={6} className="mt-5 w-full">
+        <TxButton
+          className={buttonClass({ variant: "arrow", size: "lg", className: "w-full" })}
+          disabled={reason !== null}
+          build={() => {
+            if (!publicKey) throw new Error("Connect a wallet first");
+            setError(null);
+            setBought(false);
+            // expectedPrice is the price on screen, so the program's slippage guard rejects a change made after this click.
+            return buildBuy({
+              program,
+              buyer: publicKey,
+              product: productKey,
+              expectedPrice: price,
+              claimDelegate: optIn ? KEEPER : null,
+            });
+          }}
+          onDone={() => setBought(true)}
+          onError={(e) =>
+            setError(isProgramError(e, "PriceChanged") ? "The price changed. Check the new price and buy again." : null)
+          }
+        >
+          <span>Buy for {formatTusdc(price)} tUSDC</span>
+          <ArrowCircle size="lg" />
+        </TxButton>
+      </Magnetic>
       {reason && (
         <p className="mt-3 flex items-start gap-2 text-sm text-muted">
           <InfoIcon />

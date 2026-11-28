@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion, useSpring } from "motion/react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { MERCHANT } from "@/components/buyer/common";
 import { DevnetBadge } from "@/components/shell/Brand";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
+import { RevealText } from "@/components/ui/RevealText";
+import { Tilt } from "@/components/ui/Tilt";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
 import type { Merchant } from "@/lib/accounts";
@@ -36,11 +37,13 @@ export default function ConnectPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-16 sm:py-24">
-      <TiltCard>
+      <Tilt max={5} className="w-full max-w-[30rem]">
         <Panel as="div" ticks>
           <div className="p-2 sm:p-5">
             <DevnetBadge />
-            <h1 className="mt-8 text-5xl tracking-[-0.04em] sm:text-[3.5rem]">Connect a wallet</h1>
+            <RevealText as="h1" className="mt-8 text-5xl tracking-[-0.04em] sm:text-[3.5rem]">
+              Connect a wallet
+            </RevealText>
             <p className="mt-4 text-[17px] leading-relaxed">
               Buy with a price-drop guarantee, or open the dashboard if this is the merchant&apos;s wallet.
             </p>
@@ -94,34 +97,7 @@ export default function ConnectPage() {
             </p>
           </div>
         </Panel>
-      </TiltCard>
+      </Tilt>
     </main>
-  );
-}
-
-const SPRING = { stiffness: 140, damping: 18, mass: 0.6 };
-const MAX_TILT = 5; // degrees at the card's edge
-
-/** Subtle CSS 3D tilt that follows a mouse pointer. Off for touch and under reduced motion. */
-function TiltCard({ children }: { children: ReactNode }) {
-  const reduce = useReducedMotion();
-  const rotateX = useSpring(0, SPRING);
-  const rotateY = useSpring(0, SPRING);
-
-  function move(e: PointerEvent<HTMLDivElement>) {
-    if (reduce || e.pointerType !== "mouse") return;
-    const box = e.currentTarget.getBoundingClientRect();
-    rotateY.set(((e.clientX - box.left) / box.width - 0.5) * 2 * MAX_TILT);
-    rotateX.set(-((e.clientY - box.top) / box.height - 0.5) * 2 * MAX_TILT);
-  }
-  function leave() {
-    rotateX.set(0);
-    rotateY.set(0);
-  }
-
-  return (
-    <div className="w-full max-w-[30rem] [perspective:1200px]" onPointerMove={move} onPointerLeave={leave}>
-      <motion.div style={{ rotateX, rotateY }}>{children}</motion.div>
-    </div>
   );
 }

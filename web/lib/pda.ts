@@ -22,7 +22,8 @@ export function u64le(n: bigint | number): Buffer {
   const v = BigInt(n);
   if (v < BigInt(0) || v > U64_MAX) throw new Error(`u64le: ${v} out of u64 range`);
   const buf = Buffer.alloc(8);
-  buf.writeBigUInt64LE(v);
+  // DataView, not buf.writeBigUInt64LE: Next's browser Buffer polyfill has no BigInt methods (Buy/Claim threw there).
+  new DataView(buf.buffer, buf.byteOffset, 8).setBigUint64(0, v, true);
   return buf;
 }
 
