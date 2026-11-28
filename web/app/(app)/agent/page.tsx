@@ -173,7 +173,13 @@ export default function AgentPage() {
           now={liveNow}
           graceSecs={graceSecs}
           merchantMode={merchantMode}
-          chart={<CostChart curve={curve} proposed={proposed} />}
+          chart={
+            <CostChart
+              curve={curve}
+              proposed={proposed}
+              loading={!!PRODUCT && !product.error && !chain.error && (product.loading || !chain.loaded)}
+            />
+          }
         />
       </Panel>
 

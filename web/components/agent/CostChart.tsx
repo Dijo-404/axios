@@ -22,8 +22,9 @@ const MUTED = "var(--color-muted)";
 const TICK = { fill: MUTED, fontSize: 12, fontFamily: "var(--font-mono)" };
 
 /** Step chart of total exposure cost(p) over candidate prices, with a line at the proposed price. */
-export function CostChart({ curve, proposed }: { curve: CostPoint[]; proposed: bigint | null }) {
-  if (curve.length === 0) return <p className="text-sm text-muted">No product loaded, so no cost curve.</p>;
+export function CostChart({ curve, proposed, loading }: { curve: CostPoint[]; proposed: bigint | null; loading?: boolean }) {
+  if (curve.length === 0)
+    return <p className="text-sm text-muted">{loading ? "Loading the cost curve…" : "No product loaded, so no cost curve."}</p>;
   const data = curve.map((c) => ({ price: tusdc(c.price), cost: tusdc(c.cost) }));
   const at = proposed === null ? undefined : curve.find((c) => c.price === proposed);
   // Five evenly spaced price ticks, so the last two never collide at the right edge.

@@ -78,7 +78,11 @@ async function load(ctx: Ctx) {
   const program = getReadonlyProgram(
     new Connection(process.env.NEXT_PUBLIC_RPC_URL || clusterApiUrl("devnet"), "confirmed"),
   );
-  const raw: Receipt | null = await program.account.receipt.fetchNullable(key, "confirmed");
+  const raw: Receipt | null = await program.account.receipt.fetchNullable(key, "confirmed").catch((e: unknown) => {
+    // Some other account lives there: a wrong address (404), not a server error. RPC errors still throw (500).
+    if (e instanceof Error && e.message === "Invalid account discriminator") return null;
+    throw e;
+  });
   if (!raw) return fail("Receipt not found (closed or wrong address)", 404);
   const [pointAccounts, merchant] = await Promise.all([
     fetchPricePoints(program, raw.product),

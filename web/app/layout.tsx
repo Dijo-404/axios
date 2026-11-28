@@ -13,9 +13,15 @@ const sans = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tight" })
 // Amounts, addresses, signatures.
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono" });
 
+const TITLE = "Axios";
+const DESCRIPTION = "Price-drop guarantee enforced by a Solana program (devnet).";
+
+// og:image comes from app/opengraph-image.tsx; on Vercel, Next takes metadataBase from the deployment URL.
 export const metadata: Metadata = {
-  title: "Axios",
-  description: "Price-drop guarantee enforced by a Solana program (devnet).",
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: { title: TITLE, description: DESCRIPTION, siteName: TITLE, type: "website" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 export const viewport: Viewport = {

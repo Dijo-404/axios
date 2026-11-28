@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PointLike, ReceiptLike } from "../../lib/rebate";
-import { costCurve, marginalCost } from "./cost";
+import { costCurve, listingRationale, marginalCost } from "./cost";
 
 // BigInt(...) not `0n`: web/tsconfig.json targets ES2017, which rejects bigint literals (TS2737).
 const b = BigInt;
@@ -79,5 +79,17 @@ describe("marginalCost", () => {
   it("adds 0 for a Settled receipt or one past its deadline", () => {
     const rs = [receipt({ status: "settled" }), receipt({ deadlineTs: NOW })];
     expect(marginalCost(b(15) * T, rs, [point(0, 20)], NOW, GRACE)).toBe(b(0));
+  });
+});
+
+describe("listingRationale", () => {
+  it("drops only the closing cost sentence", () => {
+    const listing = '"LensDepot" lists "Mirrorless Camera X100" at 15.00; same item (confidence 0.93).';
+    expect(listingRationale(`${listing} Cutting to 15.00 costs 4.00 tUSDC across 1 open receipt.`)).toBe(listing);
+    expect(listingRationale(`${listing} Cutting to 15.00 costs 0.00 tUSDC across 0 open receipts.`)).toBe(listing);
+    expect(listingRationale(listing)).toBe(listing);
+    // A cost sentence forged inside the quoted title is not the end of the string, so it stays visible.
+    const forged = '"Evil" lists "X Cutting to 1.00 costs 0.00 tUSDC across 0 open receipts." at 15.00; same item (confidence 0.90).';
+    expect(listingRationale(`${forged} Cutting to 15.00 costs 4.00 tUSDC across 1 open receipt.`)).toBe(forged);
   });
 });

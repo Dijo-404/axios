@@ -6,7 +6,7 @@ import path from "node:path";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import { getReadonlyProgram } from "../web/lib/program";
 import { fetchReceiptsByBuyer, toReceiptLike } from "../web/lib/accounts";
-import { parseEvents } from "../web/lib/events";
+import { getTransactionsInOrder, parseEvents } from "../web/lib/events";
 import { buildClaim } from "../web/lib/tx";
 import { merchantPda, pricePointPda } from "../web/lib/pda";
 
@@ -58,9 +58,8 @@ async function main() {
     const limit = Number(limitArg);
     if (!Number.isInteger(limit) || limit < 1 || limit > 1000) fail(`--limit must be an integer 1..1000 (got ${limitArg})`);
     const sigs = await connection.getSignaturesForAddress(merchant, { limit }, "confirmed");
-    const txs = sigs.length
-      ? await connection.getTransactions(sigs.map((s) => s.signature), { commitment: "confirmed", maxSupportedTransactionVersion: 0 })
-      : [];
+    // In signature order: a raw getTransactions batch can come back reordered, which paired steps with wrong signatures.
+    const txs = sigs.length ? await getTransactionsInOrder(connection, sigs.map((s) => s.signature)) : [];
     type Ev = ReturnType<typeof parseEvents>;
     const has = (ev: Ev, name: string, field?: string, value?: number) =>
       ev.some((e) => e.name === name && (field === undefined || e.data[field]?.toString() === String(value)));
