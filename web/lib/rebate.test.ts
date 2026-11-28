@@ -169,6 +169,18 @@ describe("seed encoding", () => {
     expect(() => skuBytes("A".repeat(17))).toThrow();
   });
 
+  it("u64le works without Buffer BigInt methods (browser polyfill)", () => {
+    const proto = Buffer.prototype as unknown as Record<string, unknown>;
+    const orig = proto.writeBigUInt64LE;
+    delete proto.writeBigUInt64LE;
+    try {
+      expect(u64le(BigInt("0x0102030405060708")).toString("hex")).toBe("0807060504030201");
+      expect(u64le(20_000_000).toString("hex")).toBe("002d310100000000");
+    } finally {
+      proto.writeBigUInt64LE = orig;
+    }
+  });
+
   it("u64le is 8-byte little-endian and range-checked", () => {
     expect(u64le(1).toString("hex")).toBe("0100000000000000");
     expect(u64le(b(2) ** b(64) - b(1)).toString("hex")).toBe("ffffffffffffffff");
