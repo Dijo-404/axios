@@ -45,20 +45,20 @@ function Receipt() {
   return (
     <>
       <group ref={rig}>
-        <RoundedBox args={[2.1, 2.9, 0.34]} radius={0.14} smoothness={6}>
+        <RoundedBox args={[2.1, 2.9, 0.34]} radius={0.14} smoothness={10}>
           <MeshTransmissionMaterial
             background={CREAM}
-            samples={6}
-            resolution={512}
+            samples={10}
+            resolution={1024}
             transmission={1}
             roughness={0.02}
             thickness={0.6}
             backside
             backsideThickness={0.3}
             ior={1.25}
-            chromaticAberration={0.03}
-            anisotropy={0.1}
-            distortion={0.05}
+            chromaticAberration={0.015}
+            anisotropy={0}
+            distortion={0.02}
             distortionScale={0.3}
             temporalDistortion={0}
             clearcoat={1}
@@ -66,8 +66,8 @@ function Receipt() {
             color="#ffffff"
           />
         </RoundedBox>
-        {/* Receipt lines etched inside the glass: seen only through the refraction. */}
-        <group position={[0, 0, 0.11]}>
+        {/* Receipt lines printed on the front face (z just past depth/2), so they render crisp instead of through the refraction buffer. */}
+        <group position={[0, 0, 0.176]}>
           <mesh position={[-0.45, 1.08, 0]}>
             <planeGeometry args={[0.8, 0.09]} />
             <meshBasicMaterial color={INK} />
@@ -136,7 +136,7 @@ function Rebate({ rig }: { rig: RefObject<Group | null> }) {
     <>
       <group ref={core}>
         <mesh>
-          <sphereGeometry args={[0.42, 48, 48]} />
+          <sphereGeometry args={[0.42, 96, 96]} />
           <meshStandardMaterial color={CORAL} emissive={CORAL} emissiveIntensity={0.6} roughness={0.4} toneMapped={false} />
         </mesh>
         <pointLight color={CORAL} intensity={4} distance={3} />
@@ -144,11 +144,11 @@ function Rebate({ rig }: { rig: RefObject<Group | null> }) {
       {/* The buyer's wallet: an ink ring that fills mint when the rebate lands (its label is DOM, in HeroObject). */}
       <group ref={ring} position={WALLET}>
         <mesh>
-          <torusGeometry args={[0.3, 0.014, 12, 64]} />
+          <torusGeometry args={[0.3, 0.014, 24, 128]} />
           <meshBasicMaterial color={INK} />
         </mesh>
         <mesh position={[0, 0, -0.02]}>
-          <circleGeometry args={[0.29, 48]} />
+          <circleGeometry args={[0.29, 96]} />
           <meshBasicMaterial ref={fill} color={MINT} transparent opacity={0} />
         </mesh>
       </group>
@@ -166,11 +166,11 @@ function Axes() {
       <Line points={[[-0.55, -2.05, 0], [-0.55, 2.05, 0]]} {...ink} />
       <Line points={[[-0.55, -1.75, 0], [-0.55, -1.75, 2]]} {...ink} dashed dashSize={0.08} gapSize={0.07} />
       <mesh position={[1.81, -1.75, 0]} rotation={[0, 0, -Math.PI / 2]}>
-        <coneGeometry args={[0.045, 0.14, 12]} />
+        <coneGeometry args={[0.045, 0.14, 32]} />
         <meshBasicMaterial color={INK} />
       </mesh>
       <mesh position={[-0.55, 2.11, 0]}>
-        <coneGeometry args={[0.045, 0.14, 12]} />
+        <coneGeometry args={[0.045, 0.14, 32]} />
         <meshBasicMaterial color={INK} />
       </mesh>
       {[-1.5, -1, 0, 0.5, 1, 1.5].map((x) => (
@@ -200,7 +200,7 @@ function Clay() {
       <Drift depth={1}>
         <Float speed={1.4} rotationIntensity={0.5} floatIntensity={0.7}>
           <mesh position={[1.3, 1.3, 0.8]} rotation={[0.85, 0.4, 0.25]}>
-            <cylinderGeometry args={[0.46, 0.46, 0.14, 48]} />
+            <cylinderGeometry args={[0.46, 0.46, 0.14, 128]} />
             <meshPhysicalMaterial color="#ffb084" {...clay} />
           </mesh>
         </Float>
@@ -208,11 +208,11 @@ function Clay() {
       <Drift depth={0.6}>
         <Float speed={1.1} rotationIntensity={0.6} floatIntensity={0.8}>
           <group position={[-1.32, -1.2, 0.9]} rotation={[0.2, 0.3, 0.45]}>
-            <RoundedBox args={[0.95, 0.52, 0.14]} radius={0.07} smoothness={4}>
+            <RoundedBox args={[0.95, 0.52, 0.14]} radius={0.07} smoothness={8}>
               <meshPhysicalMaterial color="#b8a4ed" {...clay} />
             </RoundedBox>
             <mesh position={[-0.3, 0, 0.075]}>
-              <circleGeometry args={[0.065, 24]} />
+              <circleGeometry args={[0.065, 64]} />
               <meshBasicMaterial color="#fffaf0" />
             </mesh>
           </group>
@@ -221,7 +221,7 @@ function Clay() {
       <Drift depth={1.5}>
         <Float speed={1.7} rotationIntensity={0.7} floatIntensity={0.6}>
           <mesh position={[1.25, -1.35, 0]} rotation={[0.4, 0, -0.9]}>
-            <capsuleGeometry args={[0.17, 0.42, 8, 24]} />
+            <capsuleGeometry args={[0.17, 0.42, 16, 64]} />
             <meshPhysicalMaterial color="#a4d4c5" {...clay} />
           </mesh>
         </Float>
@@ -248,7 +248,7 @@ export default function HeroScene({ active, onReady }: { active: boolean; onRead
     <Canvas
       // flat: no tone mapping, so the cream behind the glass and the coral core keep their exact brand colours.
       flat
-      dpr={[1, 1.5]}
+      dpr={[1, 2]}
       frameloop={active ? "always" : "never"}
       camera={{ position: [0, 0, 8.8], fov: 32 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
@@ -260,7 +260,7 @@ export default function HeroScene({ active, onReady }: { active: boolean; onRead
       <Receipt />
       <Clay />
       {/* Studio light from in-scene light panels: no HDR file to download. Rendered once. */}
-      <Environment resolution={256} frames={1}>
+      <Environment resolution={512} frames={1}>
         <Lightformer form="rect" intensity={2.5} position={[0, 4, -3]} scale={[10, 2, 1]} />
         <Lightformer form="rect" intensity={1.5} position={[-5, 0, 2]} rotation-y={Math.PI / 2} scale={[6, 4, 1]} />
         <Lightformer form="circle" intensity={2} color="#ffd2bf" position={[4, 1, 3]} scale={2} />

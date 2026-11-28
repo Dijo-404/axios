@@ -140,16 +140,6 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         totalPaid={merchantAcc ? big(merchantAcc.totalPaid) : null}
       />
 
-      <MerchantCharts
-        vault={vault}
-        reserved={reserved}
-        price={productAcc ? big(productAcc.price) : null}
-        graceSecs={merchantAcc ? big(merchantAcc.claimGraceSecs) : null}
-        points={points.data}
-        receipts={receipts.data}
-        history={history.data}
-      />
-
       <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <PriceControls
           program={program}
@@ -160,6 +150,18 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         />
         <DemoWindowToggle program={program} product={product} account={productAcc} signer={signer} />
         <VaultControls program={program} merchant={merchant} available={available} signer={signer} />
+      </div>
+
+      <div className="mt-4">
+        <MerchantCharts
+          vault={vault}
+          reserved={reserved}
+          price={productAcc ? big(productAcc.price) : null}
+          graceSecs={merchantAcc ? big(merchantAcc.claimGraceSecs) : null}
+          points={points.data}
+          receipts={receipts.data}
+          history={history.data}
+        />
       </div>
 
       <div className="mt-4 flex flex-col gap-4">

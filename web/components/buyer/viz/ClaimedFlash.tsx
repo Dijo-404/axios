@@ -74,7 +74,7 @@ export function MintPulse({ className }: { className?: string }) {
       className={cx("pointer-events-none absolute -inset-1 border-2 border-mint", className)}
       initial={{ opacity: 0, scale: 0.985 }}
       animate={{ opacity: [0, 0.9, 0], scale: [0.985, 1, 1.02] }}
-      transition={{ duration: 2.4, ease: EASE, repeat: Infinity, repeatDelay: 0.4 }}
+      transition={{ duration: 2.4, ease: EASE, repeat: 1, repeatDelay: 0.4 }}
     />
   );
 }

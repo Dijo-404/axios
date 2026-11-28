@@ -1,8 +1,7 @@
 "use client";
 
 import type { PointerEvent, ReactNode } from "react";
-import { motion, useReducedMotion, useSpring } from "motion/react";
-import { cx } from "./styles";
+import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
 
 const SPRING = { stiffness: 140, damping: 18, mass: 0.6 };
 
@@ -36,9 +35,14 @@ export function Tilt({
     rotateY.set(0);
   }
 
+  // At rest: no transform at all. Even rotate(0) puts the card in a 3D layer, which rasterises its text soft.
+  const transform = useTransform([rotateX, rotateY], ([x, y]: number[]) =>
+    Math.abs(x) < 0.01 && Math.abs(y) < 0.01 ? "none" : `perspective(1200px) rotateX(${x}deg) rotateY(${y}deg)`,
+  );
+
   return (
-    <div className={cx("[perspective:1200px]", className)} onPointerMove={move} onPointerLeave={leave}>
-      <motion.div className="h-full" style={{ rotateX, rotateY }}>
+    <div className={className} onPointerMove={move} onPointerLeave={leave}>
+      <motion.div className="h-full" style={{ transform }}>
         {children}
       </motion.div>
     </div>
