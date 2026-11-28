@@ -7,7 +7,8 @@ import { cx } from "./styles";
  */
 export function DataTable({ children, caption, className }: { children: ReactNode; caption?: string; className?: string }) {
   return (
-    <div className={cx("overflow-x-auto", className)}>
+    // Focusable named region: on a phone the table scrolls sideways, and keyboard users need to reach that scroll.
+    <div className={cx("overflow-x-auto", className)} tabIndex={0} role="region" aria-label={caption}>
       <table>
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}

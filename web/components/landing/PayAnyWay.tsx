@@ -31,16 +31,6 @@ const WAYS: { name: string; body: string; icon: ReactNode }[] = [
     ),
   },
   {
-    name: "Blink",
-    body: "Every receipt has a claim link that works as a Solana Action, so a claim can start wherever it is shared.",
-    icon: (
-      <>
-        <path d="M14 18a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-1.5 1.5" {...s} />
-        <path d="M18 14a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l1.5-1.5" {...s} />
-      </>
-    ),
-  },
-  {
     name: "Pollar",
     body: "Sign in through Pollar with your own Solana wallet, then approve the same purchase.",
     icon: (
@@ -50,9 +40,19 @@ const WAYS: { name: string; body: string; icon: ReactNode }[] = [
       </>
     ),
   },
+  {
+    name: "Blink",
+    body: "Every receipt has a claim link that works as a Solana Action, so a claim can start wherever it is shared.",
+    icon: (
+      <>
+        <path d="M14 18a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-1.5 1.5" {...s} />
+        <path d="M18 14a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l1.5-1.5" {...s} />
+      </>
+    ),
+  },
 ];
 
-/** 04 Pay any way: one peach card, four routes into the same `buy`. */
+/** 04 Pay any way: one peach card, three routes into the same `buy`, then the Blink that claims. */
 export function PayAnyWay() {
   return (
     <section aria-labelledby="pay-title" className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
@@ -60,11 +60,11 @@ export function PayAnyWay() {
         <div>
           <SectionLabel index="04">Pay any way</SectionLabel>
           <RevealText id="pay-title" className="mt-6 max-w-3xl text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.02] tracking-[-0.04em]">
-            Four ways to pay. Each one is protected.
+            Three ways to pay, one way to claim.
           </RevealText>
         </div>
         <p className="max-w-sm text-[15px] leading-relaxed text-body">
-          Every route builds the same purchase instruction, so every checkout reserves the rebate on-chain.
+          Every checkout builds the same purchase instruction, so each one reserves the rebate on-chain.
         </p>
       </div>
       <Panel as="div" tone="peach" className="mt-12">

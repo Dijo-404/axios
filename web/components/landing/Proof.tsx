@@ -29,7 +29,7 @@ export function Proof() {
         <div className="flex flex-col justify-end">
           <div className="grid grid-cols-2 gap-6">
             <Stat label="program tests passing" value={63} decimals={0} size="lg" ticker />
-            <Stat label="web tests passing" value={171} decimals={0} size="lg" ticker />
+            <Stat label="web tests passing" value={206} decimals={0} size="lg" ticker />
           </div>
         </div>
       </div>

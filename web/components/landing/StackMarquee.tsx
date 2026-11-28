@@ -1,6 +1,6 @@
 import { Marquee } from "@/components/ui/Marquee";
 
-const STACK = ["Solana", "Anchor", "Claude Haiku", "Firecrawl", "Supabase", "Pollar", "Solana Pay", "Blinks"] as const;
+const STACK = ["Solana", "Anchor", "Claude Haiku", "Firecrawl", "Supabase", "Pollar", "ElevenLabs", "Solana Pay", "Blinks"] as const;
 
 /** The stack, as a slow strip above the footer (pauses on hover; one static row under reduced motion). */
 export function StackMarquee() {
