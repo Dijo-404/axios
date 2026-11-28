@@ -1,7 +1,7 @@
 import { Connection, PublicKey } from '@solana/web3.js';
 import { fetchMerchant } from '../../../../lib/accounts';
 import { getReadonlyProgram } from '../../../../lib/program';
-import { runTick, verifyRunNow } from '../../../../agent/market-watch/run';
+import { precheckRunNow, runTick, verifyRunNow } from '../../../../agent/market-watch/run';
 import type { RunsResponse } from '../../../../agent/types';
 
 // No `runtime`/`dynamic` exports: cacheComponents rejects both. Node.js is the default runtime, and POST
@@ -20,6 +20,11 @@ export async function POST(request: Request) {
     return reply(400, 'body must be { message: string, signature: string }');
   }
 
+  // Free checks first, so a malformed or stale request never costs an RPC read.
+  const nowSecs = Math.floor(Date.now() / 1000);
+  const pre = precheckRunNow(message, signature, nowSecs);
+  if (!pre.ok) return reply(401, pre.error);
+
   let authority: PublicKey;
   try {
     const program = getReadonlyProgram(new Connection(process.env.NEXT_PUBLIC_RPC_URL ?? '', 'confirmed'));
@@ -27,10 +32,11 @@ export async function POST(request: Request) {
     if (!merchant) return reply(500, 'merchant account not found');
     authority = merchant.authority;
   } catch (e) {
-    return reply(500, `cannot read the merchant: ${e instanceof Error ? e.message : String(e)}`);
+    console.error('run-now: cannot read the merchant', e);
+    return reply(500, 'cannot read the merchant');
   }
 
-  const v = verifyRunNow(message, signature, authority, Math.floor(Date.now() / 1000));
+  const v = verifyRunNow(message, signature, authority, nowSecs);
   if (!v.ok) return reply(401, v.error);
   return Response.json(await runTick());
 }

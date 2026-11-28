@@ -36,8 +36,19 @@ export interface TickDeps {
 type P = Program<Axios>;
 const RUN_NOW = /^axios-run-now:(\d{1,12})$/;
 const RUN_NOW_MAX_SKEW_SECS = 120;
+// Scrape + match must finish this far into the tick, leaving room under the routes' maxDuration = 60 for settle.
+const PREPARE_BUDGET_MS = 35_000;
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Rejects once `deadline` (ms epoch) passes. shortcut: the late call is abandoned, not aborted, so its credits are still spent; pass an AbortSignal through opts.fetch if that matters. */
+function before<T>(work: Promise<T>, deadline: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} timed out (${PREPARE_BUDGET_MS / 1000} s budget)`)), Math.max(0, deadline - Date.now()));
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
 
 function env(name: string): string {
   const v = process.env[name];
@@ -125,15 +136,16 @@ export async function runTick(deps: Partial<TickDeps> = {}): Promise<RunsRespons
     // A bad SKU is a config error: it fails the whole tick instead of becoming a row.
     const products = entries.map((e) => productPda(merchant, e.sku, program.programId)[0]);
 
-    // Scrape and match in parallel; every failure stays on its own entry.
+    // Scrape and match in parallel; every failure, a slow one included, stays on its own entry.
+    const deadline = Date.now() + PREPARE_BUDGET_MS;
     const prepared = await Promise.all(
       entries.map(async (entry, i): Promise<Prepared> => {
         const p: Prepared = { entry, product: products[i] };
         try {
-          p.scrape = await scrape(entry);
+          p.scrape = await before(scrape(entry), deadline, 'scrape');
           const spec = PRODUCT_SPECS[entry.sku];
           if (!spec) throw new Error(`no product spec for ${entry.sku}`);
-          p.match = await matcher({ spec, scrape: p.scrape, kind: entry.kind }, tools);
+          p.match = await before(matcher({ spec, scrape: p.scrape, kind: entry.kind }, tools), deadline, 'match');
         } catch (e) {
           p.error = e;
         }
@@ -196,20 +208,39 @@ async function settle(p: Prepared, program: P, merchant: PublicKey, agent: Keypa
   }
 }
 
-/** Checks a run-now request: `axios-run-now:<unix_ts>` within 120 s, signed (raw UTF-8, no prefix) by `authority`. Never throws. */
-export function verifyRunNow(
+/** The checks of verifyRunNow that need no authority (format, 120 s window, 64-byte signature), so run-now can reject before any RPC read. Never throws. */
+export function precheckRunNow(
   message: string,
   signatureB58: string,
-  authority: PublicKey,
   nowSecs: number,
-): { ok: true } | { ok: false; error: string } {
+): { ok: true; sig: Uint8Array } | { ok: false; error: string } {
   try {
     const m = RUN_NOW.exec(message);
     if (!m) return { ok: false, error: 'message must be axios-run-now:<unix_ts>' };
     if (Math.abs(nowSecs - Number(m[1])) > RUN_NOW_MAX_SKEW_SECS) return { ok: false, error: 'message timestamp is not within 120 s' };
     const sig = bs58.decode(signatureB58);
     if (sig.length !== 64) return { ok: false, error: 'signature must be 64 bytes' };
-    if (!nacl.sign.detached.verify(new TextEncoder().encode(message), sig, authority.toBytes())) {
+    return { ok: true, sig };
+  } catch (e) {
+    return { ok: false, error: `invalid signature: ${errMsg(e)}` };
+  }
+}
+
+/**
+ * Checks a run-now request: `axios-run-now:<unix_ts>` within 120 s, signed (raw UTF-8, no prefix) by `authority`. Never throws.
+ * Used signatures are not tracked: a holder of a fresh one can replay it for a full tick (credits) on every request in
+ * the window, accepted per #42 since getting one needs the merchant's wallet or traffic.
+ */
+export function verifyRunNow(
+  message: string,
+  signatureB58: string,
+  authority: PublicKey,
+  nowSecs: number,
+): { ok: true } | { ok: false; error: string } {
+  const pre = precheckRunNow(message, signatureB58, nowSecs);
+  if (!pre.ok) return pre;
+  try {
+    if (!nacl.sign.detached.verify(new TextEncoder().encode(message), pre.sig, authority.toBytes())) {
       return { ok: false, error: 'signature is not from the merchant authority' };
     }
     return { ok: true };

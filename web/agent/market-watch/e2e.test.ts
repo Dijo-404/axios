@@ -10,7 +10,7 @@ import { buildBuy } from '../../lib/tx';
 import type { WatchEntry } from '../types';
 import type { match } from './match';
 import { toBaseUnits } from './policy';
-import { runTick, verifyRunNow } from './run';
+import { precheckRunNow, runTick, verifyRunNow } from './run';
 
 // Tests never reach Supabase: the run log and evidence store are stubbed for the whole file.
 vi.mock('../log', () => ({ logRun: async () => null, putEvidence: async () => null, evidenceBaseUrl: () => null }));
@@ -50,6 +50,38 @@ describe('verifyRunNow', () => {
   it('rejects a non-base58 or short signature without throwing', () => {
     expect(verifyRunNow(msg(NOW), '0OIl+/', authority, NOW).ok).toBe(false);
     expect(verifyRunNow(msg(NOW), 'x', authority, NOW).ok).toBe(false);
+  });
+
+  it('prechecks format, window and length without the authority', () => {
+    expect(precheckRunNow(msg(NOW), bs58.encode(new Uint8Array(64)), NOW).ok).toBe(true);
+    expect(precheckRunNow('axios-run-now:1', 'x', NOW).ok).toBe(false);
+    expect(precheckRunNow(msg(NOW - 121), sign(msg(NOW - 121)), NOW).ok).toBe(false);
+  });
+});
+
+describe('runTick deadline', () => {
+  it('turns a hung match into a timed-out skip row instead of hanging the tick', async () => {
+    vi.useFakeTimers();
+    vi.stubEnv('NEXT_PUBLIC_RPC_URL', 'http://127.0.0.1:1'); // never reached: the row fails before any chain read
+    vi.stubEnv('NEXT_PUBLIC_MERCHANT', Keypair.generate().publicKey.toBase58());
+    vi.stubEnv('FIRECRAWL_API_KEY', '');
+    vi.stubEnv('MARKET_WATCH_KEYPAIR', '');
+    try {
+      const pending = runTick({
+        entries: [{ sku: 'CAMKIT-01', url: '/mock/store', kind: 'own_channel' }],
+        matcher: () => new Promise(() => {}),
+      });
+      await vi.advanceTimersByTimeAsync(35_000);
+      const res = await pending;
+      expect(res.ok, res.error).toBe(true);
+      expect(res.runs).toHaveLength(1);
+      expect(res.runs[0].action).toBe('skip');
+      expect(res.runs[0].decision.reasons[0]).toMatch(/^error: match timed out/);
+      expect(res.runs[0].evidence_hash).toBeTruthy(); // the scrape finished, so its evidence is kept
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
   });
 });
 
