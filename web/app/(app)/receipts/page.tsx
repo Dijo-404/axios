@@ -7,6 +7,7 @@ import type { ProgramAccount } from "@anchor-lang/core";
 import { ReceiptRow } from "@/components/buyer/ReceiptRow";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useOnRefetch } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
 import { fetchReceiptsByBuyer, type Receipt } from "@/lib/accounts";
@@ -66,10 +67,10 @@ export default function ReceiptsPage() {
           Could not load receipts: {current.error}
         </p>
       ) : !current?.list ? (
-        <div role="status" className="mt-8 flex flex-col gap-4">
+        <div role="status" className="mt-8 flex flex-col gap-5">
           <span className="sr-only">Loading receipts…</span>
           {[0, 1].map((i) => (
-            <div key={i} aria-hidden className="card h-56 animate-pulse rounded-card motion-reduce:animate-none" />
+            <ReceiptSkeleton key={i} />
           ))}
         </div>
       ) : current.list.length === 0 ? (
@@ -87,6 +88,41 @@ export default function ReceiptsPage() {
         </ul>
       )}
     </main>
+  );
+}
+
+/** The shape of a ReceiptRow, so the list does not jump when it loads. */
+function ReceiptSkeleton() {
+  return (
+    <div aria-hidden className="card overflow-hidden rounded-card">
+      <div className="flex items-center gap-3 border-b border-hairline px-5 py-4 sm:px-6">
+        <Skeleton className="h-6 w-32" />
+        <Skeleton className="h-6 w-16 rounded-full" />
+        <Skeleton className="ml-auto h-4 w-28" />
+      </div>
+      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i}>
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="mt-2 h-7 w-20" />
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 flex items-center gap-6 border-t border-hairline pt-5">
+            <Skeleton className="size-32 shrink-0 rounded-full" />
+            <div className="flex flex-1 flex-col gap-3">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-6 w-20" />
+              <Skeleton className="h-4 w-28" />
+            </div>
+            <Skeleton className="hidden h-40 w-44 md:block" />
+          </div>
+        </div>
+        <Skeleton className="h-48 rounded-media lg:h-auto" />
+      </div>
+    </div>
   );
 }
 

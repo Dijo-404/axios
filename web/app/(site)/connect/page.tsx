@@ -9,6 +9,7 @@ import { MERCHANT } from "@/components/buyer/common";
 import { DevnetBadge } from "@/components/shell/Brand";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
+import { RevealText } from "@/components/ui/RevealText";
 import { Tilt } from "@/components/ui/Tilt";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
@@ -40,7 +41,9 @@ export default function ConnectPage() {
         <Panel as="div" ticks>
           <div className="p-2 sm:p-5">
             <DevnetBadge />
-            <h1 className="mt-8 text-5xl tracking-[-0.04em] sm:text-[3.5rem]">Connect a wallet</h1>
+            <RevealText as="h1" className="mt-8 text-5xl tracking-[-0.04em] sm:text-[3.5rem]">
+              Connect a wallet
+            </RevealText>
             <p className="mt-4 text-[17px] leading-relaxed">
               Buy with a price-drop guarantee, or open the dashboard if this is the merchant&apos;s wallet.
             </p>

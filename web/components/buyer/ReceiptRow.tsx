@@ -19,6 +19,10 @@ import { BUTTON_SECONDARY, skuText, STATUS_LABEL } from "./common";
 import { DelegateToggle } from "./DelegateToggle";
 import { TxButton } from "./TxButton";
 import { useNow } from "./useNow";
+import { ClaimedFlash, MintPulse } from "./viz/ClaimedFlash";
+import { ClaimRing } from "./viz/ClaimRing";
+import { GapBars } from "./viz/GapBars";
+import { lowestInWindow, ringPhase } from "./viz/logic";
 
 const ZERO = BigInt(0);
 const countdown = (until: bigint, now: bigint | null) => (now === null ? "…" : formatCountdown(Number(until - now)));
@@ -46,6 +50,8 @@ export function ReceiptRow({ pubkey, initial }: { pubkey: PublicKey; initial: Re
       current = false;
     };
   }, [program, initial.product, pointCount]);
+  // Presentation only: the last confirmed claim from this row, for the success moment.
+  const [claimed, setClaimed] = useState<{ signature: string; amount: bigint } | null>(null);
 
   // Use the list's copy until the subscription answers; null afterwards means closed.
   const account = live.loading ? initial : live.data;
@@ -58,9 +64,9 @@ export function ReceiptRow({ pubkey, initial }: { pubkey: PublicKey; initial: Re
   const amount = best ? claimable(r, best) : ZERO;
   const owed = r.status === "open" && amount > ZERO;
 
-  // Share of the guarantee window already used, for the progress line under its countdown.
-  const span = Number(r.deadlineTs - r.purchaseTs);
-  const used = now === null || span <= 0 ? 0 : Math.min(1, Math.max(0, Number(now - r.purchaseTs) / span));
+  const phase = now !== null && grace !== null ? ringPhase(r, now, grace) : null;
+  // undefined while the points load: GapBars shows a skeleton.
+  const lowest = points.list ? (lowestInWindow(r, points.list)?.price ?? null) : undefined;
 
   return (
     <li className="card overflow-hidden rounded-card">
@@ -88,33 +94,38 @@ export function ReceiptRow({ pubkey, initial }: { pubkey: PublicKey; initial: Re
             <Field label="Paid out">{formatTusdc(r.paid)}</Field>
             <Field label="Reserved">{formatTusdc(r.reserved)}</Field>
           </dl>
-          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-hairline pt-5 sm:grid-cols-3">
-            <div>
-              <dt className="text-sm text-muted">Window ends in</dt>
-              <dd className="num mt-1 text-lg text-fg">{countdown(r.deadlineTs, now)}</dd>
-              <div aria-hidden className="mt-2 h-1 overflow-hidden rounded-full bg-surface-strong">
-                <div className="h-full rounded-full bg-ink" style={{ width: `${used * 100}%` }} />
+          <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-6 border-t border-hairline pt-5 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <ClaimRing phase={phase} />
+            <dl className="grid gap-4">
+              <div>
+                <dt className="text-sm text-muted">Window ends in</dt>
+                <dd className="num mt-1 text-lg text-fg">{countdown(r.deadlineTs, now)}</dd>
               </div>
-            </div>
-            <div>
-              <dt className="text-sm text-muted">Claim period ends in</dt>
-              <dd className="num mt-1 text-lg text-fg">
-                {grace === null ? "…" : countdown(r.deadlineTs + grace, now)}
-              </dd>
-            </div>
-            <div className="col-span-2 sm:col-span-1">
-              <dt className="text-sm text-muted">Best price point</dt>
-              <dd className="num mt-1.5 text-sm text-fg">
-                {!ready
-                  ? points.error
-                    ? `error: ${points.error}`
-                    : "…"
-                  : best
-                    ? `#${best.index} · ${formatTusdc(best.price)} · ${best.source === "store" ? "Store" : "Oracle"}`
-                    : "none"}
-              </dd>
-            </div>
-          </dl>
+              <div>
+                <dt className="text-sm text-muted">Claim period ends in</dt>
+                <dd className="num mt-1 text-lg text-fg">
+                  {grace === null ? "…" : countdown(r.deadlineTs + grace, now)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted">Best price point</dt>
+                <dd className="num mt-1.5 text-sm text-fg">
+                  {!ready
+                    ? points.error
+                      ? `error: ${points.error}`
+                      : "…"
+                    : best
+                      ? `#${best.index} · ${formatTusdc(best.price)} · ${best.source === "store" ? "Store" : "Oracle"}`
+                      : "none"}
+                </dd>
+              </div>
+            </dl>
+            {!(points.error && !points.list) && (
+              <div className="col-span-2 md:col-span-1">
+                <GapBars paid={r.pricePaid} lowest={lowest} maxRebate={r.maxRebate} />
+              </div>
+            )}
+          </div>
           {r.status === "open" && (
             <div className="mt-5 border-t border-hairline pt-5">
               <DelegateToggle receipt={pubkey} delegate={r.claimDelegate} />
@@ -124,18 +135,28 @@ export function ReceiptRow({ pubkey, initial }: { pubkey: PublicKey; initial: Re
 
         <div
           className={cx(
-            "flex flex-col rounded-media p-5",
+            "relative flex flex-col rounded-media p-5",
             owed ? "tone-mint" : "border border-hairline bg-surface-soft",
           )}
         >
+          {owed && <MintPulse className="rounded-[26px]" />}
           <p className="text-sm text-muted">Claimable</p>
           <p className="mt-1 flex items-baseline gap-2">
             <span className="num text-5xl leading-none tracking-[-0.05em] text-fg">{formatTusdc(amount)}</span>
             <span className="font-mono text-sm text-muted">tUSDC</span>
           </p>
+          <ClaimedFlash claim={claimed} className="mt-4" />
           <div className="mt-auto flex flex-col gap-3 pt-6">
             {r.status === "open" && ready && (
-              <ClaimButton receipt={pubkey} data={r} best={best} points={ready.list} now={ready.now} grace={ready.grace} />
+              <ClaimButton
+                receipt={pubkey}
+                data={r}
+                best={best}
+                points={ready.list}
+                now={ready.now}
+                grace={ready.grace}
+                onClaimed={(signature, claimedAmount) => setClaimed({ signature, amount: claimedAmount })}
+              />
             )}
             {r.status === "settled" && <ClaimAgainButton receipt={pubkey} />}
             {r.status !== "open" && (
