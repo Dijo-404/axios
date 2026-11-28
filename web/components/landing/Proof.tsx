@@ -28,7 +28,7 @@ export function Proof() {
         <div className="flex flex-col justify-end gap-10">
           <div className="grid grid-cols-2 gap-6">
             <Stat label="program tests passing" value={63} decimals={0} size="lg" />
-            <Stat label="web tests passing" value={140} decimals={0} size="lg" />
+            <Stat label="web tests passing" value={144} decimals={0} size="lg" />
           </div>
           <div>
             <p className="label-mono text-muted">Built with</p>

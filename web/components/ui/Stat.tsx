@@ -47,6 +47,11 @@ export function Stat({ label, value, unit, decimals = 2, ticker = false, size = 
     if (animated && !inView) write(ref.current, (0).toFixed(places));
   }, [animated, inView, places]);
 
+  // A new value: put the old number back before paint, so the count-up does not flash the new value first.
+  useLayoutEffect(() => {
+    if (animated && inView && target !== null && from.current !== target) write(ref.current, from.current.toFixed(places));
+  }, [animated, inView, target, places]);
+
   useEffect(() => {
     const el = ref.current;
     // Not animating: make sure a stopped count-up does not leave an old number behind.

@@ -270,6 +270,11 @@
 }
 
 @layer base {
+  /* Reserve the scrollbar lane so the centred nav does not jump 7px when a page grows past the viewport. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   /* No background on html: body's background must propagate to the canvas so the z -1 grain paints above it. */
   body {
     background: var(--color-cream);

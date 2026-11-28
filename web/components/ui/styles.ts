@@ -56,5 +56,5 @@ export function buttonClass({
 
 /** Text / number input: white field, warm hairline, ink text (also legible inside a tone-* surface). */
 export const INPUT_CLASS =
-  "rounded-input border border-hairline-strong bg-card px-3 py-1.5 text-sm text-ink num placeholder:text-ink/60 " +
-  "transition-colors hover:border-ink/40 disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-input border border-ink/45 bg-card px-3 py-1.5 text-sm text-ink num placeholder:text-ink/60 " +
+  "transition-colors hover:border-ink/70 disabled:cursor-not-allowed disabled:opacity-50";
