@@ -79,7 +79,27 @@ _TODO_
 <!-- /section:tests -->
 
 <!-- section:dev -->
-_TODO_
+## Development
+
+Toolchain: the versions in `Anchor.toml [toolchain]` and `rust-toolchain.toml` (see Toolchain below). Select Anchor with `avm use 1.2.2`.
+
+```bash
+pnpm install
+anchor build                               # writes target/deploy/axios.so
+pnpm test                                  # = anchor test: builds, then runs cargo test
+cargo test -p axios --test claim           # one test file (programs/axios/tests/claim.rs)
+cargo test -p axios --test claim test_02_  # one test (substring filter)
+cargo test -p axios -- --nocapture         # show SKIPPED lines
+AXIOS_NO_SKIP=1 cargo test -p axios        # turn skips into failures
+```
+
+Program tests are Rust, in `programs/axios/tests/*.rs`, on the in-process LiteSVM harness in `programs/axios/tests/common/mod.rs`. No validator is needed.
+
+- The tests `include_bytes!` `target/deploy/axios.so` at compile time. Run `anchor build` first, and again after every program change, or the tests run the old `.so`. `pnpm test` does both.
+- `skip_if_unimplemented` skips a test while a handler it calls is still `todo!()`. It skips only on `not yet implemented`; a wrong account or any other error fails the test. A skip reports `ok`, which is not a pass. Only `AXIOS_NO_SKIP=1` proves there are no skips.
+- Call `scenario()` inside the `skip_if_unimplemented` closure, because setting it up already calls handlers.
+- The LiteSVM clock starts at `T0` (`1_800_000_000`) and moves only with `set_clock` / `warp`.
+- Test names are `test_NN_<slug>` (two-digit `NN`, so the filter `test_02_` cannot match tests 20–27) or `extra_<slug>`.
 <!-- /section:dev -->
 
 <!-- section:versions -->
