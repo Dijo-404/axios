@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { PublicKey } from "@solana/web3.js";
 import { AccountLayout, getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { ArrowCircle } from "@/components/ui/Button";
+import { Panel } from "@/components/ui/Panel";
+import { buttonClass } from "@/components/ui/styles";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
 import type { Merchant, Product } from "@/lib/accounts";
@@ -54,59 +57,110 @@ export function Checkout({ productKey, product }: { productKey: PublicKey; produ
                   : null;
 
   return (
-    <section className="mt-6 rounded-lg border border-border bg-surface p-6">
-      {publicKey && (
-        <p className="text-sm text-muted">
-          Your balance:{" "}
-          <span className="font-medium text-foreground tabular-nums">
-            {balance.data === null ? (balance.loading ? "…" : "no tUSDC account") : `${formatTusdc(balance.data)} tUSDC`}
-          </span>
-        </p>
-      )}
+    <Panel ticks title="Checkout">
+      <dl className="text-sm">
+        <Row label="You pay">
+          <span className="text-fg">{formatTusdc(price)}</span> tUSDC
+        </Row>
+        <Row label="Reserved for you on-chain">
+          up to <span className="text-fg">{formatTusdc(rebate)}</span> tUSDC
+        </Row>
+        {publicKey && (
+          <Row label="Your balance">
+            {balance.data === null ? (
+              <span className="font-sans">{balance.loading ? "…" : "no tUSDC account"}</span>
+            ) : (
+              <>
+                <span className="text-fg">{formatTusdc(balance.data)}</span> tUSDC
+              </>
+            )}
+          </Row>
+        )}
+      </dl>
       {KEEPER && (
-        <label className="mt-4 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} />
-          Let Claim Keeper claim for me
+        // Constant ink/body text: the fill switches between surface-soft and mint-tint, both light.
+        <label className="mt-5 flex cursor-pointer items-start gap-3.5 rounded-input border border-hairline bg-surface-soft p-4 transition-colors duration-200 has-checked:border-mint has-checked:bg-mint-tint">
+          <input
+            type="checkbox"
+            role="switch"
+            className="peer sr-only"
+            checked={optIn}
+            onChange={(e) => setOptIn(e.target.checked)}
+          />
+          <span
+            aria-hidden
+            className="relative mt-0.5 h-6 w-10 shrink-0 rounded-full bg-[#6a6a6a] transition-colors duration-200 ease-out-expo peer-checked:bg-positive peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition-transform after:duration-200 after:ease-out-expo peer-checked:after:translate-x-4"
+          />
+          <span>
+            <span className="block font-medium text-ink">Let Claim Keeper claim for me</span>
+            <span className="mt-1 block text-sm text-ink/75">
+              It claims the rebate when the price drops. The payout still goes only to your wallet.
+            </span>
+          </span>
         </label>
       )}
-      <div className="mt-4">
-        <TxButton
-          disabled={reason !== null}
-          build={() => {
-            if (!publicKey) throw new Error("Connect a wallet first");
-            setError(null);
-            setBought(false);
-            // expectedPrice is the price on screen, so the program's slippage guard rejects a change made after this click.
-            return buildBuy({
-              program,
-              buyer: publicKey,
-              product: productKey,
-              expectedPrice: price,
-              claimDelegate: optIn ? KEEPER : null,
-            });
-          }}
-          onDone={() => setBought(true)}
-          onError={(e) =>
-            setError(isProgramError(e, "PriceChanged") ? "The price changed. Check the new price and buy again." : null)
-          }
-        >
-          Buy for {formatTusdc(price)} tUSDC
-        </TxButton>
-      </div>
-      {reason && <p className="mt-2 text-sm text-muted">{reason}</p>}
+      <TxButton
+        className={buttonClass({ variant: "arrow", size: "lg", className: "mt-5 w-full" })}
+        disabled={reason !== null}
+        build={() => {
+          if (!publicKey) throw new Error("Connect a wallet first");
+          setError(null);
+          setBought(false);
+          // expectedPrice is the price on screen, so the program's slippage guard rejects a change made after this click.
+          return buildBuy({
+            program,
+            buyer: publicKey,
+            product: productKey,
+            expectedPrice: price,
+            claimDelegate: optIn ? KEEPER : null,
+          });
+        }}
+        onDone={() => setBought(true)}
+        onError={(e) =>
+          setError(isProgramError(e, "PriceChanged") ? "The price changed. Check the new price and buy again." : null)
+        }
+      >
+        <span>Buy for {formatTusdc(price)} tUSDC</span>
+        <ArrowCircle size="lg" />
+      </TxButton>
+      {reason && (
+        <p className="mt-3 flex items-start gap-2 text-sm text-muted">
+          <InfoIcon />
+          {reason}
+        </p>
+      )}
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
+        <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-error">
+          <InfoIcon />
           {error}
         </p>
       )}
       {bought && (
-        <p className="mt-2 text-sm">
-          Bought.{" "}
-          <Link href="/receipts" className="text-sky-600 underline">
+        <p role="status" className="mt-4 rounded-input border border-mint bg-mint-tint px-4 py-3 text-sm text-ink">
+          Bought. Your rebate is reserved on-chain.{" "}
+          <Link href="/receipts" className="font-medium underline">
             See your receipt
           </Link>
         </p>
       )}
-    </section>
+    </Panel>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-hairline py-3 first:pt-0">
+      <dt className="text-muted">{label}</dt>
+      <dd className="num text-right text-muted">{children}</dd>
+    </div>
+  );
+}
+
+function InfoIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="mt-0.5 size-4 shrink-0">
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M8 7.25V11M8 5v.01" strokeLinecap="round" />
+    </svg>
   );
 }

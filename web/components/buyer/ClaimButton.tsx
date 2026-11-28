@@ -2,6 +2,7 @@
 
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { PublicKey } from "@solana/web3.js";
+import { buttonClass } from "@/components/ui/styles";
 import { useProgram } from "@/hooks/useProgram";
 import { formatTusdc } from "@/lib/format";
 import { claimable, type PointLike, type ReceiptLike } from "@/lib/rebate";
@@ -32,6 +33,8 @@ export function ClaimButton({
   return (
     <div>
       <TxButton
+        // Nothing to claim: the quiet secondary pill, so the one live Claim on the page stands out.
+        className={buttonClass({ variant: enabled ? "primary" : "secondary", className: "w-full" })}
         disabled={!enabled || !publicKey}
         build={() => {
           if (!publicKey || !best) throw new Error("Nothing to claim");
@@ -40,7 +43,7 @@ export function ClaimButton({
       >
         {enabled ? `Claim ${formatTusdc(amount)} tUSDC` : "Claim"}
       </TxButton>
-      {!enabled && <p className="mt-1 text-xs text-muted">{claimDisabledReason(data, points, now, grace)}</p>}
+      {!enabled && <p className="mt-2 text-xs text-muted">{claimDisabledReason(data, points, now, grace)}</p>}
     </div>
   );
 }

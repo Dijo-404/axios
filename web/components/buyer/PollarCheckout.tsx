@@ -7,9 +7,11 @@ import { solanaWalletStandardAdapters } from "@pollar/solana-wallet-standard-ada
 import { useConnection } from "@solana/wallet-adapter-react";
 import { Transaction } from "@solana/web3.js";
 import { useToast } from "@/components/shell/Toast";
+import { ArrowCircle } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/styles";
 import { REFETCH_EVENT } from "@/hooks/useSendTx";
 import { txUrl } from "@/lib/explorer";
-import { BUTTON, BUTTON_SECONDARY } from "./common";
+import { BUTTON_SECONDARY } from "./common";
 import { fetchPayTx, pollarBuy } from "./pollarBuy";
 import "@pollar/react/styles.css";
 
@@ -88,13 +90,39 @@ function PollarPay({ product }: { product: string }) {
   }
 
   return (
-    <section className="mt-6 rounded-lg border border-border bg-surface p-6">
-      <p className="text-sm text-muted">
+    <section
+      aria-labelledby="pay-pollar"
+      className="tone-on-light flex flex-col rounded-feature border border-peach bg-peach-tint p-6 sm:p-8"
+    >
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="grid size-10 place-items-center rounded-full bg-peach text-ink">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-5">
+            <rect x="3" y="5.5" width="14" height="10" rx="2.5" />
+            <path d="M3 9h14M6.5 12.5h3" strokeLinecap="round" />
+          </svg>
+        </span>
+        <h3 id="pay-pollar" className="font-display text-2xl tracking-[-0.03em]">
+          Pollar
+        </h3>
+      </div>
+      <p className="mt-4 text-sm">
         {address && message ? message : "Pay with your own Solana wallet, signed in through Pollar (Sign In With Solana)."}
       </p>
-      <div className="mt-4 flex items-center gap-2">
-        <button type="button" className={BUTTON} disabled={busy || (isAuthenticated && !verified)} onClick={pay}>
-          {busy ? "Waiting for wallet…" : "Pay with Pollar"}
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-6">
+        <button
+          type="button"
+          className={buttonClass({ variant: "arrow" })}
+          disabled={busy || (isAuthenticated && !verified)}
+          onClick={pay}
+        >
+          {busy ? (
+            "Waiting for wallet…"
+          ) : (
+            <>
+              <span>Pay with Pollar</span>
+              <ArrowCircle />
+            </>
+          )}
         </button>
         {isAuthenticated && (
           <button type="button" className={BUTTON_SECONDARY} disabled={busy} onClick={logout}>
@@ -103,12 +131,12 @@ function PollarPay({ product }: { product: string }) {
         )}
       </div>
       {signature && (
-        <p className="mt-2 text-sm">
+        <p role="status" className="mt-4 text-sm">
           Bought:{" "}
-          <a href={txUrl(signature)} target="_blank" rel="noreferrer" className="font-mono text-sky-600 underline">
+          <a href={txUrl(signature)} target="_blank" rel="noreferrer" className="font-mono text-fg underline">
             {signature.slice(0, 8)}…
           </a>{" "}
-          <Link href="/receipts" className="text-sky-600 underline">
+          <Link href="/receipts" className="font-medium text-fg underline">
             See your receipt
           </Link>
         </p>
