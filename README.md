@@ -14,12 +14,14 @@ Axios is a price-drop guarantee enforced by a Solana program. If the store sells
 Demo numbers (tUSDC, 6 decimals): the buyer pays 20, a 20% cap reserves 4 in the merchant vault, the store cuts the price to 16, and the buyer claims 4. A second claim fails. A store that cuts to 16 and immediately restores 20 still owes 4.
 
 Live app: https://axios-xi-seven.vercel.app · Demo video (2:00): TBD · Program id and addresses: see the Addresses section.
+
+**Install the Android app:** download [`axios-seeker.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.0.0/axios-seeker.apk) ([release page](https://github.com/Dijo-404/axios/releases/tag/seeker-v1.0.0)). Steps in [Seeker app](#seeker-app-android).
 <!-- /section:story -->
 
 <!-- section:built -->
 ## Built during the hackathon
 
-Everything in this repo was built during the Dev3pack Global Hackathon (Nov 2026): the Anchor program, tests, Next.js app, Blink and Solana Pay routes, Market Watch and Claim Keeper agents, scripts and CI. The first commit is [`edf3466`](https://github.com/Dijo-404/axios/commit/edf3466) on 28 Nov 2026, and the full history is on `main`. Nothing here was carried over from an earlier project. The idea credit is below in [Credits](#credits).
+Everything in this repo was built during the Dev3pack Global Hackathon (Nov 2026): the Anchor program, tests, Next.js app, Blink and Solana Pay routes, Market Watch and Claim Keeper agents, the voice console, the Seeker Android app (`mobile/`), scripts and CI. The first commit is [`edf3466`](https://github.com/Dijo-404/axios/commit/edf3466) on 28 Nov 2026, and the full history is on `main`. Nothing here was carried over from an earlier project. The idea credit is below in [Credits](#credits).
 <!-- /section:built -->
 
 <!-- section:addresses -->
@@ -43,7 +45,7 @@ Live app: https://axios-xi-seven.vercel.app (Vercel, auto-deploys from `main`)
 <!-- section:interface -->
 ## Interface
 
-A light editorial design: cream canvas, near-black type, mono numbers and bold colour cards for the key figures. `/` is the landing page (the problem, how it works, the agents, ways to pay, proof). **Launch app** opens `/connect`, which connects a wallet and sends the merchant authority to `/merchant` and every other wallet to `/shop`. The app pages are `/shop` (product, checkout, Solana Pay QR, Pay with Pollar), `/receipts`, `/claim/<receipt>` (also the Blink URL), `/merchant` (vault, prices, price history) and `/agent` (Market Watch runs and proposals). Animations are off under `prefers-reduced-motion`.
+A light editorial design: cream canvas, near-black type, mono numbers and bold colour cards for the key figures. `/` is the landing page (the problem, how it works, the agents, ways to pay, proof). **Launch app** opens `/connect`, which connects a wallet and sends the merchant authority to `/merchant` and every other wallet to `/shop`. The app pages are `/shop` (product, checkout, Solana Pay QR, Pay with Pollar), `/receipts`, `/claim/<receipt>` (also the Blink URL), `/merchant` (vault, prices, voice console, price history) and `/agent` (Market Watch runs and proposals). Animations are off under `prefers-reduced-motion`.
 <!-- /section:interface -->
 
 <!-- section:whats-real -->
@@ -59,12 +61,14 @@ A light editorial design: cream canvas, near-black type, mono numbers and bold c
 | Second claim fails | Yes | Test 2; demo retry log |
 | Unclaimed reservations return after expiry | Yes | Tests 9–10; demo expire tx |
 | Agent permissions are enforced on-chain (floor, cooldown, revocation) | Yes | AgentPolicy account; tests 21–23 |
-| Market Watch uses an LLM to decide whether a listing is the same item | Yes | Localnet run with real `claude-haiku-5-5` calls: rival kit at 15 judged the same item (0.95), so it proposed the cut (4 tUSDC across 1 receipt); body-only judged not the same item (0.97), so it skipped; own-channel 16.50 attested as an Oracle point with an evidence hash. Live matcher tests in `web/agent/market-watch/match.test.ts`. The listings came from the mock pages (Firecrawl cannot reach localhost) |
+| Market Watch uses an LLM to decide whether a listing is the same item | Yes | Localnet run with real `claude-haiku-5-5` calls: rival kit at 15 judged the same item (0.95), so it proposed the cut (4 tUSDC across 1 receipt); body-only judged not the same item (0.97), so it skipped; own-channel 16.50 attested as an Oracle point with an evidence hash. Live matcher tests in `web/agent/market-watch/match.test.ts`. The listings came from the mock pages (Firecrawl cannot reach localhost). Production **Run now** on 28 Nov: Firecrawl on Vercel read the production `/mock` pages, the rival at 15.00 was judged the same item (0.95), the proposal was "Cutting to 15.00 costs 4.00 tUSDC across 1 open receipt", 0 attestations (the store default is not below the checkout price, D17), and the run was logged to Supabase `agent_runs` with its evidence |
 | The LLM can move money or sign transactions | No | It has read-only tools; plain-code policy and the agent key sign; the program bounds the result |
 | Claim Keeper claims for opted-in buyers, paying only the buyer | Yes | Tests 25–27. Localnet run of `pnpm --filter web keeper`: it claimed 4.00 tUSDC into the opted-in buyer's account within about 0.5 s of `set_price 15`, and it paid only the fee (it has no tUSDC account). It never touched the undelegated receipt or another merchant's receipt. The devnet claim tx from the agent scene is added after recording |
 | Cheaper prices on the store's other channels detected trustlessly | No | The agent attests with an evidence hash; this build trusts the agent's same-item judgment within the floor |
 | Official USDC or mainnet | No | Custom 6-decimal tUSDC on devnet |
-| Solana Pay and Pollar checkout | Yes | Transaction request [`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts) returns the same `buy` as the site (`buildBuy`, price read at request time); QR on `/shop`. Simulated on devnet; phone-wallet scan pending. "Pay with Pollar" on `/shop` ([`PollarCheckout.tsx`](web/components/buyer/PollarCheckout.tsx)) signs that same `buy` with the buyer's own wallet via Pollar Sign In With Solana + `signSolanaTransaction`, then sends it to devnet. Built, unit-tested, and the Pollar login modal renders against the Test-mode app; a real Phantom sign on devnet is pending |
+| Solana Pay and Pollar checkout | Yes | Transaction request [`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts) returns the same `buy` as the site (`buildBuy`, price read at request time); QR on `/shop`. Simulated on devnet; phone-wallet scan pending. "Pay with Pollar" on `/shop` ([`PollarCheckout.tsx`](web/components/buyer/PollarCheckout.tsx)) signs that same `buy` with the buyer's own wallet via Pollar Sign In With Solana + `signSolanaTransaction`, then sends it to devnet. Built, unit-tested, and the Pollar login modal renders against the Test-mode app; a real Phantom sign through Pollar on devnet is pending. The site's own **Buy** on `/shop` was confirmed on devnet with Phantom on 28 Nov ("Bought. Your rebate is reserved on-chain") |
+| Voice console: spoken command, confirmation card, merchant signs | Yes | Live test on production, 28 Nov, Chrome + Phantom (merchant wallet): "drop the price to 16" gave the card "Set the price to 16.00 tUSDC, total exposure 4.00, 1 receipt", and `/api/voice/speak` returned audio. **Read aloud** on the `/agent` proposal returned audio. Without a merchant-signed session every `/api/voice/*` call returns 401. See [Voice console](#voice-console) |
+| Seeker Android app: MWA connect, Buy, Scan to pay, receipts, Claim | Built; partly tested on a phone | Signed APK on the [`seeker-v1.0.0` release](https://github.com/Dijo-404/axios/releases/tag/seeker-v1.0.0). Installed and launched on a moto g32 (Android 13) with Phantom; the connect prompt reached Phantom. A full Buy and Claim on the phone is not recorded yet. 29 mobile jest tests. See [Seeker app](#seeker-app-android) |
 <!-- /section:whats-real -->
 
 <!-- section:trust -->
@@ -99,6 +103,7 @@ How Market Watch maps to the Agentic track ideas:
 - Agent with spending limits: the `AgentPolicy` account holds a price floor (`max_drop_bps`), a cooldown and revocation (`active`), and `attest_price` checks all three on-chain.
 - Verifiable AI: each attestation stores the sha256 of the scraped evidence in the on-chain PricePoint (`evidence`). The evidence JSON is public at `evidence/<sha256>.json` in the Supabase bucket, so anyone can hash it and compare.
 - Confirmation before signing: a competitor price only produces a proposal. The merchant approves it on `/agent` and signs `set_price` with their own wallet.
+- Natural-language interface with confirmation before signing: the [voice console](#voice-console) on `/merchant`. A spoken command becomes a confirmation card, and only the merchant's click on **Sign set_price** builds the transaction.
 
 **Market Watch** (`web/agent/market-watch/`):
 
@@ -140,10 +145,60 @@ The program-side limits (AgentPolicy, the claim delegate, tests 21–27) are par
 Status: built and unit-tested, and the Pollar login modal loads against the Test-mode app. A real Phantom purchase on devnet is still pending (see What's real).
 <!-- /section:pollar -->
 
+<!-- section:voice -->
+## Voice console
+
+**The idea.** The merchant changes a price by speaking. The app never signs on its own: it shows exactly what the change costs, and the merchant signs.
+
+**User flow.**
+
+1. On `/merchant`, below the price controls, the merchant presses the mic and says, for example, "drop the price to 16".
+2. Whisper turns the speech into text in the browser.
+3. Claude Haiku reads the text and picks one intent: set a price, run Market Watch, explain, or nothing.
+4. For a price change, a confirmation card shows the price now, the total exposure, the receipts affected, and how much the cut adds compared with the best price point so far. ElevenLabs speaks the confirmation.
+5. Only a click on **Sign set_price** builds the transaction. The merchant's wallet signs it.
+
+On `/agent`, **Read aloud** on the Market Watch proposal card speaks the proposal.
+
+**How it is built.**
+
+- Speech to text: Whisper `tiny.en`, run locally in the browser with transformers.js 4.3.1 from a pinned CDN, in a Web Worker (WebGPU, or WASM as a fallback). The first mic press downloads about 44 MB. Audio never leaves the device.
+- Intent: `POST /api/voice/intent` sends the text to Claude Haiku (`claude-haiku-5-5`), which returns `set_price`, `run_market_watch`, `explain` or `none`. The reply is validated with zod.
+- Speech: ElevenLabs text-to-speech (`/v1/text-to-speech`, model `eleven_flash_v2_5`), called from the server, so the key never reaches the browser. Without `ELEVENLABS_API_KEY` the card still shows, as text only.
+- Gating: every `/api/voice/*` call needs a session message signed by the merchant wallet. The server checks the signer against the on-chain `Merchant.authority` and returns 401 otherwise.
+
+Code: [`web/components/voice/`](web/components/voice/), [`web/app/api/voice/`](web/app/api/voice/), [`web/lib/voice/`](web/lib/voice/).
+
+Status: live on production. Tested on 28 Nov in Chrome with Phantom (see What's real).
+<!-- /section:voice -->
+
+<!-- section:mobile -->
+## Seeker app (Android)
+
+**Install the APK.** Download [`axios-seeker.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.0.0/axios-seeker.apk) from the [`seeker-v1.0.0` release](https://github.com/Dijo-404/axios/releases/tag/seeker-v1.0.0).
+
+1. Switch your phone wallet (for example Phantom) to Solana devnet and give it devnet SOL. A purchase also needs tUSDC (see [mobile/README.md](mobile/README.md#devnet-setup)).
+2. Open the APK on the phone and allow installs from that source, or run `adb install axios-seeker.apk`.
+3. Open **Axios**, tap **Connect** and approve in the wallet. Then **Buy** and approve again.
+
+**What it does.** The buyer side of Axios as a native Android app ([`mobile/`](mobile/)):
+
+- Connect with Mobile Wallet Adapter on `solana:devnet`. MWA `signAndSendTransactions` signs and sends Buy (from `/api/pay`) and Claim (from `/api/actions/claim`), the same server routes the website, the Blink and the Solana Pay QR use.
+- **Scan to pay**: the camera (`expo-camera`) reads the Solana Pay QR on the web shop.
+- **My receipts**: each receipt with what you can claim now, and a Claim button.
+- A local notification when a price drop makes a rebate claimable.
+
+**How it is built.** Expo SDK 58 and React Native 0.88, scaffolded from the official template `expo-web3js-minimal` with `npx solana-mobile@latest create`. Package `app.axios.seeker`, ABIs `arm64-v8a` and `x86_64`. The APK is signed with the app's own release key. Wallets verify the app's identity through [`/.well-known/assetlinks.json`](https://axios-xi-seven.vercel.app/.well-known/assetlinks.json), which lists only that key's fingerprint. 29 jest tests. Full details: [mobile/README.md](mobile/README.md).
+
+Status: installed and launched on a moto g32 (Android 13) with Phantom; the connect prompt reached Phantom. Not built: SKR and Seeker Genesis Token features.
+<!-- /section:mobile -->
+
 <!-- section:tests -->
 ## Tests
 
 Run on `main` @ `9fdd90f` (2026-11-28 11:52 UTC), fresh checkout. Every suite passes with 0 skipped: 63 program tests and 142 web tests.
+
+Current counts (28 Nov, after #104): 63 program tests (`cargo test -p axios`), web vitest 198 passed + 4 skipped (21 files), mobile jest 29.
 
 | Suite | Tests | File | Result |
 | --- | --- | --- | --- |
@@ -251,11 +306,12 @@ Optional server-only variables (in `web/.env.local` locally, in the Vercel proje
 
 | Variable | Used for | Without it |
 | --- | --- | --- |
-| `LLM_API_KEY` | Market Watch's same-item judgment (Anthropic Messages API) | Market Watch cannot judge listings |
+| `LLM_API_KEY` | Market Watch's same-item judgment and the voice console's intent (Anthropic Messages API) | Market Watch cannot judge listings; `/api/voice/intent` returns 503 |
 | `FIRECRAWL_API_KEY` | Live scraping of the watch list | It reads the mock pages `/mock/store` and `/mock/rival` |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Run log and evidence bucket. Apply `supabase/migrations/0001_agent_runs.sql` once (for example in the Supabase SQL editor) | No log; the run still works |
 | `MARKET_WATCH_KEYPAIR`, `CLAIM_KEEPER_KEYPAIR` | Agent signing keys, base58 (setup writes them) | Market Watch cannot attest; the keeper does not start |
 | `CRON_SECRET` | Bearer token for `GET /api/agent/tick` | The tick route returns 401 |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Spoken confirmations in the voice console (ElevenLabs TTS) | The voice console shows text only |
 | `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` | Pay with Pollar (Test-mode key from dashboard.pollar.xyz) | The Pollar checkout is hidden |
 | `LLM_MODEL`, `SITE_URL` | Override the model and the base URL of the watch-list pages | `claude-haiku-5-5`; the Vercel production URL, then `http://localhost:3000` |
 
