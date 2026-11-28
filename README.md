@@ -3,7 +3,7 @@
 A price-drop guarantee enforced by a Solana program (Dev3pack Global Hackathon, devnet). Spec: [docs/AXIOS.md](docs/AXIOS.md). Work tracker: issue #1.
 
 <!-- section:cutoff -->
-_TODO_
+**Submission cutoff: Sun 29 Nov 2026, 12:33 IST (07:03 UTC)** (Dev3pack dashboard countdown, read 28 Nov 14:15 IST).
 <!-- /section:cutoff -->
 
 <!-- section:story -->
