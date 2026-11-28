@@ -13,11 +13,12 @@ export function StackMarquee() {
       </div>
       <Marquee label="Built with" duration={36} className="mt-6">
         {STACK.map((name) => (
-          <span key={name} className="flex items-center gap-10 md:gap-16">
+          <span key={name} className="flex items-center gap-8 motion-safe:gap-10 md:motion-safe:gap-16">
             <span className="font-display text-[clamp(2rem,4vw,3.5rem)] font-medium leading-none tracking-[-0.04em] text-fg">
               {name}
             </span>
-            <span aria-hidden className="size-2.5 rounded-full bg-coral" />
+            {/* The static list (reduced motion) ends on a name, not a separator. */}
+            <span aria-hidden className="size-2.5 rounded-full bg-coral motion-reduce:[li:last-child_&]:hidden" />
           </span>
         ))}
       </Marquee>

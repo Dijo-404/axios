@@ -123,15 +123,15 @@ function Sticky() {
                 >
                   {st.title}
                 </h3>
-                {/* Only the active step shows its text; grid rows 0fr -> 1fr animates the height without JS. */}
-                <div
+                {/* Every step keeps its text (readable without JS, no height animation); the active one fills to ink. */}
+                <p
                   className={cx(
-                    "grid transition-[grid-template-rows,opacity] duration-500 ease-out-expo",
-                    i === step ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                    "max-w-md pt-2 text-[15px] leading-relaxed transition-colors duration-300",
+                    i === step ? "text-body" : "text-muted",
                   )}
                 >
-                  <p className="max-w-md overflow-hidden pt-2 text-[15px] leading-relaxed text-body">{st.body}</p>
-                </div>
+                  {st.body}
+                </p>
               </li>
             ))}
           </ol>

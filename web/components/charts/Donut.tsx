@@ -49,6 +49,8 @@ export function Donut({
               paddingAngle={shown.length > 1 ? 2 : 0}
               cornerRadius={6}
               stroke="none"
+              // The plot sits inside aria-hidden (the card's summary carries the numbers), so keep it out of the tab order.
+              rootTabIndex={-1}
               {...motion}
               isAnimationActive={motion.isAnimationActive && !track}
             >

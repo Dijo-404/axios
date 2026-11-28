@@ -92,13 +92,20 @@ function PriceChart({
   const real = series?.filter((s) => s.source !== "now") ?? [];
   const rows: LineRow[] = (series ?? []).map((s) => ({ x: s.t, price: s.price, source: s.source }));
   const low = real.length ? Math.min(...real.map((s) => s.price)) : null;
+  const high = real.length ? Math.max(...real.map((s) => s.price)) : null;
   const oracle = real.filter((s) => s.source === "oracle").length;
   const caption =
-    price === null || low === null
+    price === null || low === null || high === null
       ? "Every price change is a permanent on-chain point."
       : low < toTusdc(price)
         ? `Lowest ${low.toFixed(2)}, now ${formatTusdc(price)} tUSDC. A drop below what a buyer paid is claimable in their window.`
-        : `Steady at ${formatTusdc(price)} tUSDC. A cut below what a buyer paid becomes claimable at once.`;
+        : high > toTusdc(price)
+          ? `Cut from ${high.toFixed(2)} to ${formatTusdc(price)} tUSDC. Buyers who paid more can claim the difference in their window.`
+          : `Steady at ${formatTusdc(price)} tUSDC. A cut below what a buyer paid becomes claimable at once.`;
+  // Zoom to the changes: a cut made minutes ago would otherwise be a sliver at the end of an axis that starts at listing.
+  const end = rows.length ? rows[rows.length - 1].x : 0;
+  const firstChange = real[1]?.t;
+  const from = firstChange === undefined ? undefined : Math.max(real[0].t, firstChange - Math.max(60, end - firstChange));
   return (
     <ChartCard
       className={className}
@@ -142,6 +149,7 @@ function PriceChart({
           },
         ]}
         reference={price === null ? undefined : { y: toTusdc(price), label: `now ${formatTusdc(price)}` }}
+        from={from}
       />
     </ChartCard>
   );

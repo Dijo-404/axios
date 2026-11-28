@@ -51,11 +51,14 @@ export function useChartMotion() {
 /** Axis tick numbers: 2 decimals. Amount labels use formatTusdc (truncating) instead. */
 export const num2 = (v: number) => v.toFixed(2);
 
-/** Clock time for a unix-seconds tick: "14:05" (24 h, short enough for mono ticks) within a day, else "Nov 28". */
+/** Clock time for a unix-seconds tick: "14:05" (24 h, short enough for mono ticks) within a day, "14:05:30" within
+ * 10 minutes (so neighbouring ticks differ), else "Nov 28". */
 export function timeTick(spanSecs: number) {
-  return (t: number) =>
-    new Date(t * 1000).toLocaleString(
-      undefined,
-      spanSecs < 86_400 ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : { month: "short", day: "numeric" },
-    );
+  const opts: Intl.DateTimeFormatOptions =
+    spanSecs < 600
+      ? { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }
+      : spanSecs < 86_400
+        ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+        : { month: "short", day: "numeric" };
+  return (t: number) => new Date(t * 1000).toLocaleString(undefined, opts);
 }

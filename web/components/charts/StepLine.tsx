@@ -37,18 +37,21 @@ function Marker({ cx, cy, shape, color }: { cx: number; cy: number; shape: Marke
 
 /**
  * Time-series lines over unix-second x values: 2px strokes, hairline grid, one y axis from 0.
- * `reference` draws a labelled horizontal line (e.g. the current price).
+ * `reference` draws a labelled horizontal line (e.g. the current price). `from` starts the time axis later than the
+ * first row (earlier rows are clipped at the left edge), to zoom in on recent changes.
  */
 export function StepLine({
   data: raw,
   series,
   reference,
+  from,
   unit = "tUSDC",
   className = "h-64",
 }: {
   data: LineRow[];
   series: LineSeries[];
   reference?: { y: number; label: string };
+  from?: number;
   unit?: string;
   className?: string;
 }) {
@@ -56,7 +59,11 @@ export function StepLine({
   const inView = useContext(PlotInView);
   const data = useStableData(raw);
   const xs = data.map((d) => d.x);
-  const span = xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
+  const span = xs.length ? Math.max(...xs) - (from ?? Math.min(...xs)) : 0;
+  const xDomain = useMemo(
+    () => (from === undefined ? X_DOMAIN : ([, max]: readonly [number, number]): [number, number] => [from, max]),
+    [from],
+  );
   const fmtX = useMemo(() => timeTick(span), [span]);
   const fmtFull = (t: number) => new Date(t * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -70,7 +77,8 @@ export function StepLine({
               dataKey="x"
               type="number"
               scale="time"
-              domain={X_DOMAIN}
+              domain={xDomain}
+              allowDataOverflow={from !== undefined}
               tickFormatter={fmtX}
               tickCount={5}
               minTickGap={28}
@@ -98,7 +106,7 @@ export function StepLine({
                 strokeOpacity={0.45}
                 strokeDasharray="4 4"
                 ifOverflow="extendDomain"
-                label={{ value: reference.label, position: "insideBottomRight", offset: 8, ...TICK, fill: SERIES.ink }}
+                label={{ value: reference.label, position: "insideBottomLeft", offset: 8, ...TICK, fill: SERIES.ink }}
               />
             )}
             {series.map((s) => (
