@@ -13,13 +13,16 @@
     "setup": "tsx scripts/devnet-setup.ts",
     "localnet": "bash scripts/localnet.sh",
     "demo:prep": "tsx scripts/demo-prep.ts",
-    "demo:evidence": "tsx scripts/demo-evidence.ts"
+    "demo:evidence": "tsx scripts/demo-evidence.ts",
+    "demo:qa": "tsx scripts/demo-record/qa.ts",
+    "demo:shots": "tsx scripts/demo-record/shots.ts"
   },
   "devDependencies": {
     "@anchor-lang/core": "1.2.2",
     "@solana/spl-token": "0.4.15",
     "@solana/web3.js": "1.99.0",
     "bs58": "6.0.0",
+    "playwright": "1.65.1",
     "tsx": "4.23.15",
     "typescript": "^5.9.3"
   }
