@@ -1,7 +1,9 @@
 // Full user journey on a LOCAL validator with real signing in Chromium (Demo wallet, keys from KEYS_DIR).
 // Every step sends real transactions: never point this at devnet (it refuses a non-local RPC).
 // Run (after scripts/devnet-setup.ts --cluster localnet and `next start` against that validator):
-//   CLUSTER=localnet BASE_URL=http://127.0.0.1:3417 RPC_URL=http://127.0.0.1:28899 pnpm exec tsx scripts/demo-record/qa.ts
+//   CLUSTER=localnet BASE_URL=http://127.0.0.1:3417 RPC_URL=http://127.0.0.1:28899 pnpm demo:qa
+// Leave SUPABASE_* out of web/.env.local for this: with it, localnet Run now rows land in the production run log.
+// next start needs SITE_URL=<BASE_URL> so Market Watch reads the local /mock pages.
 // Writes OUT_DIR/results.json, OUT_DIR/journey.log and numbered screenshots.
 import fs from "node:fs";
 import path from "node:path";
@@ -84,6 +86,21 @@ async function main() {
   }
   const tokenUi = async (owner: PublicKey) =>
     (await h.connection.getTokenAccountBalance(getAssociatedTokenAddressSync(MINT, owner)).catch(() => null))?.value.uiAmountString ?? "none";
+  // The program reads the cluster clock; the UI reads the browser clock. Wait on the chain's.
+  const chainNow = async () => (await h.connection.getBlockTime(await h.connection.getSlot("confirmed"))) ?? 0;
+  const untilChain = async (ts: number, why: string) => {
+    const left = ts - (await chainNow());
+    if (left > 0) say(`waiting ~${left} s of chain time: ${why}`);
+    await poll(chainNow, (t) => t >= ts, (left + 60) * 1000, 1000);
+  };
+  // A freshly started solana-test-validator runs ~30 s behind wall time for its first minutes (seen 28 Nov);
+  // the Expire button (browser clock) then enables before the program allows it.
+  const skew = Math.floor(Date.now() / 1000) - (await chainNow());
+  h.note(`chain clock skew ${skew} s (wall - chain)`);
+  if (Math.abs(skew) > 5) {
+    h.note("waiting for the validator clock to catch up (|skew| <= 5 s, up to 5 min)");
+    await poll(async () => Math.floor(Date.now() / 1000) - (await chainNow()), (s) => Math.abs(s) <= 5, 300_000, 5_000);
+  }
 
   // ---- TTS budget: count what goes to /api/voice/speak and refuse past the budget -----------------------------------
   let ttsChars = 0;
@@ -282,11 +299,7 @@ async function main() {
   });
 
   await step("set-price-16-20-buttons", async () => {
-    const wait = tA + 62 - Math.floor(Date.now() / 1000);
-    if (wait > 0) {
-      say(`waiting ${wait} s so the cut lands after the 60 s receipt's window`);
-      await merchant.page.waitForTimeout(wait * 1000);
-    }
+    await untilChain(tA + 61, "the cut must land after the 60 s receipt's window");
     await merchant.goto("/merchant");
     await expectPrice(merchant, "20.00");
     await merchant.page.getByRole("button", { name: "Set price to 16.00" }).click();
@@ -380,15 +393,14 @@ async function main() {
     const p = merchant.page;
     await merchant.goto("/merchant");
     const a = toReceiptLike((await program.account.receipt.fetch(state.A))!);
-    const wait = Number(a.deadlineTs) + 30 + 2 - Math.floor(Date.now() / 1000);
-    if (wait > 0) await p.waitForTimeout(wait * 1000);
+    await untilChain(Number(a.deadlineTs) + 30 + 1, "expire needs deadline + 30 s grace on the chain clock");
     const row = p.getByRole("table", { name: "Receipts" }).locator("tr", { has: p.getByRole("button", { name: "Expire", exact: true }) });
     await poll(() => row.count(), (n) => n >= 1, 20_000);
     check((await row.count()) === 1, "exactly one receipt is expirable (buyer1's 60 s)");
     await row.scrollIntoViewIfNeeded();
     await row.getByRole("button", { name: "Expire" }).click();
-    await poll(async () => toReceiptLike((await program.account.receipt.fetch(state.A))!).status, (s) => s === "expired", 20_000);
-    check(true, "receipt A expired on chain");
+    const status = await poll(async () => toReceiptLike((await program.account.receipt.fetch(state.A))!).status, (s) => s === "expired", 20_000);
+    check(status === "expired", "receipt A expired on chain");
     await p.evaluate(() => window.scrollTo(0, 0));
     await expectStats(merchant, "after expire", ["196.00", "4.00", "192.00", "4.00"]);
     await merchant.shot("after-expire");
