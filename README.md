@@ -58,7 +58,7 @@ Live app: https://axios-xi-seven.vercel.app (Vercel, auto-deploys from `main`)
 | Claim Keeper claims for opted-in buyers, paying only the buyer | Yes | Tests 25–27. Localnet run of `pnpm --filter web keeper`: it claimed 4.00 tUSDC into the opted-in buyer's account within about 0.5 s of `set_price 15`, and it paid only the fee (it has no tUSDC account). It never touched the undelegated receipt or another merchant's receipt. The devnet claim tx from the 1:35 scene is added after recording |
 | Cheaper prices on the store's other channels detected trustlessly | No | The agent attests with an evidence hash; this build trusts the agent's same-item judgment within the floor |
 | Official USDC or mainnet | No | Custom 6-decimal tUSDC on devnet |
-| Solana Pay checkout (Pollar not built) | Yes | Transaction request [`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts) returns the same `buy` as the site (`buildBuy`, price read at request time); QR on `/`. Simulated on devnet; phone-wallet scan pending |
+| Solana Pay and Pollar checkout | Yes | Transaction request [`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts) returns the same `buy` as the site (`buildBuy`, price read at request time); QR on `/`. Simulated on devnet; phone-wallet scan pending. "Pay with Pollar" on `/` ([`PollarCheckout.tsx`](web/components/buyer/PollarCheckout.tsx)) signs that same `buy` with the buyer's own wallet via Pollar Sign In With Solana + `signSolanaTransaction`, then sends it to devnet. Built, unit-tested, and the Pollar login modal renders against the Test-mode app; a real Phantom sign on devnet is pending |
 <!-- /section:whats-real -->
 
 <!-- section:trust -->

@@ -69,6 +69,7 @@ Multi-track entry is allowed: "you can opt into those that your project actually
 | Firecrawl | Only with the agent scene, and only if live Firecrawl served the recorded run (not the mock pages) | Firecrawl v2 scrape of the watch list | `web/agent/market-watch/scrape.ts` |
 | Supabase | Only with the agent scene | `agent_runs` run log and the public `evidence` bucket; no money state | `supabase/migrations/0001_agent_runs.sql`, `web/agent/log.ts` |
 | Best DeFi App on Solana | Only if multi-track entry holds and its requirements fit (owner verifies on #4) | Reserved on-chain rebate vault | `programs/axios/src/lib.rs` |
+| Pollar (Payments) | Only if the owner confirms on the dashboard that its requirements accept this flow (#47) | "Pay with Pollar": the buyer signs in with Phantom through Pollar Sign In With Solana, and `signSolanaTransaction` signs the Axios `buy` from the Solana Pay route; the app sends it to devnet | `web/components/buyer/PollarCheckout.tsx` |
 
 ## Pre-recording checklist
 
