@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::{constants::*, state::*};
+use crate::{constants::*, errors::AxiosError, events::ReceiptClosed, state::*};
 
 #[derive(Accounts)]
 pub struct CloseReceipt<'info> {
@@ -16,5 +16,16 @@ pub struct CloseReceipt<'info> {
 }
 
 pub fn handler(ctx: Context<CloseReceipt>) -> Result<()> {
-    todo!()
+    let receipt = &ctx.accounts.receipt;
+    // I6: Settled and Expired are final; only they may be deleted.
+    require!(receipt.status != ReceiptStatus::Open, AxiosError::NotOpen);
+
+    // Data is still readable here; Anchor's `close = buyer` refunds rent and zeroes it on exit.
+    emit!(ReceiptClosed {
+        merchant: ctx.accounts.merchant.key(),
+        receipt: receipt.key(),
+        buyer: receipt.buyer,
+        closer: ctx.accounts.closer.key(),
+    });
+    Ok(())
 }
