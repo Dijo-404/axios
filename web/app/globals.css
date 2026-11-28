@@ -1,101 +1,120 @@
 @import "tailwindcss";
 
 /*
- * Dark ember glass theme. One dark theme for every page (no light mode).
- * Fonts come from next/font in app/layout.tsx as --font-big-shoulders, --font-inter-tight, --font-jetbrains-mono
+ * Light editorial theme: cream canvas, near-black ink, flat white cards with warm hairlines, and saturated
+ * signature cards (tone-* below) for the one number or band per page that should carry the colour.
+ * Fonts come from next/font in app/layout.tsx as --font-bricolage, --font-inter-tight, --font-jetbrains-mono
  * (set on <html>, which is :root, so `@theme static` can reference them and every token exists as a CSS variable).
+ *
+ * Two kinds of text tokens:
+ * - ink, white, cream, the signature colours: constant, the same on every surface.
+ * - fg, body, muted, faint, hairline*, surface, cta, on-cta, focus, link: contextual. A tone-* surface redefines
+ *   them for its subtree, so `text-fg`, `text-muted`, `border-hairline`, Button and Stat stay legible on it.
  */
 
 /* --border is read directly by CostChart (var(--border)). */
 :root {
-  --border: rgb(255 240 230 / 0.1);
-  color-scheme: dark;
+  --border: #e7e1d3;
+  color-scheme: light;
 }
 
 @theme static {
-  /* Palette */
-  --color-ink: #0a0807;
-  --color-ink-raised: #120c0a;
-  --color-ember-night: #140806;
-  --color-ember-deep: #3a1208;
-  --color-ember-dark: #8a2a10;
-  --color-ember: #ff5a1f;
-  --color-ember-soft: #ff8a5b;
-  --color-fg: #f4eee9;
-  --color-muted: #a8a09a; /* 7.7:1 on ink: body-safe */
-  --color-faint: #6e6660; /* 3.5:1 on ink: large text, decoration and disabled only */
-  --color-hairline: rgb(255 240 230 / 0.1);
-  --color-hairline-strong: rgb(255 240 230 / 0.18);
-  --color-tick: rgb(255 240 230 / 0.32);
-  --color-glass: rgb(255 240 230 / 0.04);
-  --color-positive: #3ddc97;
-  --color-warning: #f5b547;
-  --color-error: #ff4d4d;
+  /* Canvas and surfaces */
+  --color-cream: #fffaf0; /* page canvas */
+  --color-surface-soft: #faf5e8; /* bands, footer, CTA band */
+  --color-surface-card: #f5f0e0; /* cream cards */
+  --color-surface-strong: #ebe6d6; /* never put muted text on it (4.3:1) */
+  --color-card: #ffffff; /* data / product cards on cream */
 
-  /* Legacy semantic names used by existing components, mapped onto the palette. */
-  --color-background: var(--color-ink);
+  /* Constant ink */
+  --color-ink: #0a0a0a;
+
+  /* Contextual text and lines (cream / white values; tone-* overrides them) */
+  --color-fg: #0a0a0a; /* headings, strong text: 19:1 on cream */
+  --color-body: #3a3a3a; /* body copy: 10.9:1 */
+  --color-muted: #6a6a6a; /* secondary text: 5.2:1 on cream, 4.75:1 on surface-card */
+  --color-faint: #9a9a9a; /* 2.7:1: decoration and large text only */
+  --color-hairline: #e7e1d3;
+  --color-hairline-strong: #d6cfbf;
+  --color-tick: #b8b0a0; /* corner ticks; drawn outside the box, so never redefined by a tone */
+  --color-surface: #ffffff; /* the card fill under the current context (white on cream, a veil on tones) */
+  --color-cta: #0a0a0a; /* primary button fill */
+  --color-on-cta: #ffffff;
+  --color-focus: #4c6ee6; /* 4.3:1 on cream */
+  --color-link: #aa2d00; /* coloured links (legacy sky-600): 6.5:1 on cream */
+
+  /* Signature card palette (full-card fills; tone-* utilities pair each with its text colour) */
+  --color-coral-oxide: #aa2d00; /* white text 6.8:1 */
+  --color-forest: #003c33; /* white 12.4:1 */
+  --color-teal: #1a3a3a; /* white 12.3:1 */
+  --color-navy: #071829; /* white 17.9:1 */
+  --color-lavender: #b8a4ed; /* ink 9.0:1 */
+  --color-peach: #ffb084; /* ink 11.1:1 */
+  --color-ochre: #e8b94a; /* ink 10.8:1 */
+  --color-mint: #a4d4c5; /* ink 12.1:1 */
+
+  /* Accent */
+  --color-coral: #ff7759; /* chips, highlights, the arrow circle, active dots. Ink on it 7.6:1; never text on cream */
+  --color-coral-soft: #ffad9b; /* chip borders */
+
+  /* Solid tints for chips and callouts (opaque, so they read the same on any surface; ink text on all >= 15:1) */
+  --color-mint-tint: #dfede1;
+  --color-ochre-tint: #f9eac6;
+  --color-coral-tint: #ffe7db;
+  --color-lavender-tint: #e6dcef;
+  --color-peach-tint: #ffe0ca;
+
+  /* Semantic, text-safe on cream and white (>= 4.8:1). On tints use them for icons only, with ink text. */
+  --color-positive: #15803d;
+  --color-warning: #b45309;
+  --color-error: #b30000;
+
+  /* Legacy semantic names used by existing components. */
+  --color-background: var(--color-cream);
   --color-foreground: var(--color-fg);
-  --color-surface: var(--color-glass);
   --color-border: var(--color-hairline);
-
-  /*
-   * Legacy palette remap: existing pages still use these light-theme Tailwind colours.
-   * Page agents: replace them with the semantic tokens above, then delete this block.
-   */
-  --color-sky-100: rgb(255 138 91 / 0.12);
-  --color-sky-600: var(--color-ember-soft);
-  --color-sky-800: var(--color-ember-soft);
-  --color-red-50: rgb(255 77 77 / 0.08);
-  --color-red-300: rgb(255 77 77 / 0.45);
-  --color-red-600: var(--color-error);
-  --color-red-900: var(--color-fg);
-  --color-green-100: rgb(61 220 151 / 0.12);
-  --color-green-600: var(--color-positive);
-  --color-green-700: var(--color-positive);
-  --color-green-800: var(--color-positive);
-  --color-amber-50: rgb(245 181 71 / 0.08);
-  --color-amber-100: rgb(245 181 71 / 0.12);
-  --color-amber-300: rgb(245 181 71 / 0.45);
-  --color-amber-800: var(--color-warning);
-  --color-amber-900: var(--color-fg);
-  --color-zinc-200: rgb(255 240 230 / 0.08);
-  --color-zinc-700: var(--color-muted);
-  --color-zinc-800: var(--color-fg);
-  --color-neutral-200: rgb(255 240 230 / 0.06);
-  --color-neutral-700: var(--color-muted);
-  --color-violet-100: rgb(255 240 230 / 0.08);
-  --color-violet-800: var(--color-fg);
-  --color-teal-700: var(--color-ember);
+  /* --color-surface is defined above (contextual). */
 
   /* Type */
-  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Radii: panels 20, inputs 12, pills full. lg/md remapped so existing cards match. */
-  --radius-panel: 20px;
+  /* Radii: inputs 12, content cards 16, media 22, signature cards 24, pills full. lg/md remapped so existing cards match. */
   --radius-input: 12px;
-  --radius-lg: 20px;
+  --radius-card: 16px;
+  --radius-panel: 16px; /* legacy name for rounded-card */
+  --radius-media: 22px;
+  --radius-feature: 24px;
+  --radius-lg: 16px;
   --radius-md: 12px;
 
-  /* Shadows */
-  --shadow-glass: inset 0 1px 0 0 rgb(255 240 230 / 0.06), 0 24px 60px -24px rgb(0 0 0 / 0.7);
-  --shadow-ember: 0 0 0 1px rgb(255 90 31 / 0.5), 0 10px 32px -8px rgb(255 90 31 / 0.55);
-  --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / 0.75);
+  /* Elevation: flat. A faint lift on hover is the most a surface gets. */
+  --shadow-lift: 0 1px 2px rgb(10 10 10 / 0.04), 0 12px 28px -14px rgb(10 10 10 / 0.18);
+  --shadow-lg: 0 1px 2px rgb(10 10 10 / 0.05), 0 24px 48px -24px rgb(10 10 10 / 0.25);
 
   /* Motion: the brief's ease, for transition utilities (ease-out-expo). */
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Glass surface: translucent fill, hairline, top highlight, 16px backdrop blur. */
-@utility glass {
-  background:
-    linear-gradient(180deg, rgb(255 240 230 / 0.05), rgb(255 240 230 / 0) 40%),
-    var(--color-glass);
+/* White data card on cream: hairline frame, no shadow. Pair with rounded-card. */
+@utility card {
+  background-color: var(--color-surface);
   border: 1px solid var(--color-hairline);
-  box-shadow: var(--shadow-glass);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
-  backdrop-filter: blur(16px) saturate(120%);
+}
+
+/* Legacy name (components/merchant/ui.tsx Card): same as `card`. Glass now means the 3D object only. */
+@utility glass {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+}
+
+/* Frosted cream for the floating pill nav. */
+@utility frost {
+  background-color: rgb(255 250 240 / 0.8);
+  border: 1px solid var(--color-hairline);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
 }
 
 /* 1px hairline frame. For one side use e.g. `border-b border-hairline`. */
@@ -133,35 +152,133 @@
   font-feature-settings: "zero" 1;
 }
 
-/* Landing ember field: near-black falling into a deep ember glow at the bottom. */
-@utility ember-field {
-  background:
-    radial-gradient(120% 70% at 50% 110%, rgb(255 90 31 / 0.55), rgb(255 90 31 / 0) 55%),
-    radial-gradient(90% 60% at 50% 105%, var(--color-ember-dark), rgb(138 42 16 / 0) 70%),
-    linear-gradient(180deg, var(--color-ink) 0%, var(--color-ember-night) 45%, var(--color-ember-deep) 100%);
+/* Cohere-style technical label: mono, uppercase, 12px, +0.08em. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-/* Film grain: fixed SVG fractal noise. Rendered by components/ui/Grain at z -1, so above the body background and below content. */
+/* Film grain: fixed SVG fractal noise, barely there on cream. Rendered by components/ui/Grain at z -1. */
 @utility grain {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.06;
+  opacity: 0.025;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 240px 240px;
 }
 
+/*
+ * Signature surfaces. Each sets its fill and redefines the contextual tokens for its subtree, so any primitive
+ * inside reads correctly. Dark tones (coral, forest, teal, navy): white text, cream CTA, white focus ring.
+ * Light tones (lavender, peach, ochre, mint): ink text, ink CTA, ink focus ring. cream / white: the canvas values.
+ * Use on Panel via `tone`, or directly as a class on a band, e.g. <section className="tone-forest">.
+ */
+@utility tone-coral {
+  background-color: var(--color-coral-oxide);
+  @apply tone-on-dark;
+}
+@utility tone-forest {
+  background-color: var(--color-forest);
+  @apply tone-on-dark;
+}
+@utility tone-teal {
+  background-color: var(--color-teal);
+  @apply tone-on-dark;
+}
+@utility tone-navy {
+  background-color: var(--color-navy);
+  @apply tone-on-dark;
+}
+@utility tone-lavender {
+  background-color: var(--color-lavender);
+  @apply tone-on-light;
+}
+@utility tone-peach {
+  background-color: var(--color-peach);
+  @apply tone-on-light;
+}
+@utility tone-ochre {
+  background-color: var(--color-ochre);
+  @apply tone-on-light;
+}
+@utility tone-mint {
+  background-color: var(--color-mint);
+  @apply tone-on-light;
+}
+@utility tone-cream {
+  background-color: var(--color-cream);
+  @apply tone-on-canvas;
+}
+@utility tone-white {
+  background-color: var(--color-card);
+  @apply tone-on-canvas;
+}
+
+/* Muted on dark tones is white at 80% (>= 4.87:1 on coral-oxide, the weakest); on light tones ink at 72% (>= 4.8:1). */
+@utility tone-on-dark {
+  --color-fg: #ffffff;
+  --color-body: rgb(255 255 255 / 0.9);
+  --color-muted: rgb(255 255 255 / 0.8);
+  --color-faint: rgb(255 255 255 / 0.55);
+  --color-hairline: rgb(255 255 255 / 0.18);
+  --color-hairline-strong: rgb(255 255 255 / 0.32);
+  --color-surface: rgb(255 255 255 / 0.08);
+  --color-cta: var(--color-cream);
+  --color-on-cta: var(--color-ink);
+  --color-focus: #ffffff;
+  --color-link: #ffffff;
+  --color-foreground: #ffffff;
+  --color-border: rgb(255 255 255 / 0.18);
+  color: var(--color-body);
+}
+@utility tone-on-light {
+  --color-fg: var(--color-ink);
+  --color-body: rgb(10 10 10 / 0.86);
+  --color-muted: rgb(10 10 10 / 0.72);
+  --color-faint: rgb(10 10 10 / 0.5);
+  --color-hairline: rgb(10 10 10 / 0.14);
+  --color-hairline-strong: rgb(10 10 10 / 0.26);
+  --color-surface: rgb(255 255 255 / 0.45);
+  --color-cta: var(--color-ink);
+  --color-on-cta: #ffffff;
+  --color-focus: var(--color-ink);
+  --color-link: var(--color-ink);
+  --color-foreground: var(--color-ink);
+  --color-border: rgb(10 10 10 / 0.14);
+  color: var(--color-body);
+}
+@utility tone-on-canvas {
+  --color-fg: var(--color-ink);
+  --color-body: #3a3a3a;
+  --color-muted: #6a6a6a;
+  --color-faint: #9a9a9a;
+  --color-hairline: #e7e1d3;
+  --color-hairline-strong: #d6cfbf;
+  --color-surface: #ffffff;
+  --color-cta: var(--color-ink);
+  --color-on-cta: #ffffff;
+  --color-focus: #4c6ee6;
+  --color-link: #aa2d00;
+  --color-foreground: var(--color-ink);
+  --color-border: #e7e1d3;
+  color: var(--color-body);
+}
+
 @layer base {
+  /* Reserve the scrollbar lane so the centred nav does not jump 7px when a page grows past the viewport. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   /* No background on html: body's background must propagate to the canvas so the z -1 grain paints above it. */
   body {
-    /* A faint ember glow so app pages are not flat black. */
-    background:
-      radial-gradient(70% 50% at 85% -10%, rgb(255 90 31 / 0.12), rgb(255 90 31 / 0) 70%),
-      radial-gradient(60% 40% at 0% 0%, rgb(138 42 16 / 0.18), rgb(138 42 16 / 0) 70%),
-      var(--color-ink);
-    background-attachment: fixed;
-    color: var(--color-fg);
+    background: var(--color-cream);
+    color: var(--color-body);
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.55;
@@ -178,6 +295,23 @@
     text-wrap: balance;
   }
 
+  /*
+   * Display headings inside the Axios chrome (the `brand` class on the (site) and (app) layout roots).
+   * Scoped so /mock/* keeps its plain system-ui headings. Weight 500 max: the display face is never bold.
+   */
+  .brand :is(h1, h2) {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--color-fg);
+  }
+
+  .brand h3 {
+    font-weight: 500;
+    color: var(--color-fg);
+  }
+
   p {
     text-wrap: pretty;
   }
@@ -188,12 +322,12 @@
   }
 
   ::selection {
-    background: var(--color-ember);
+    background: var(--color-coral-soft);
     color: var(--color-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ember);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
@@ -203,7 +337,7 @@
     border-radius: var(--radius-input);
   }
 
-  /* Data tables: hairline under the head, quiet rows, tabular figures. */
+  /* Data tables: mono uppercase heads, warm hairlines, tabular figures. Colours follow the surface (tone-safe). */
   table {
     width: 100%;
     border-collapse: collapse;
@@ -212,7 +346,7 @@
 
   th,
   td {
-    padding: 0.625rem 0.75rem;
+    padding: 0.7rem 0.75rem;
     text-align: left;
     border-bottom: 1px solid var(--color-hairline);
   }
@@ -222,9 +356,11 @@
   }
 
   th {
-    font-size: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
     font-weight: 500;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--color-muted);
   }
 
@@ -237,7 +373,7 @@
   }
 
   tbody tr:hover td {
-    background: rgb(255 240 230 / 0.025);
+    background: color-mix(in srgb, var(--color-fg) 3%, transparent);
   }
 
   :is(th, td).num {
@@ -258,7 +394,8 @@
 
 /*
  * Wallet adapter UI (unlayered, like its own stylesheet, so these win).
- * Trigger: ember pill; once a wallet is chosen (start icon present) it becomes a glass chip.
+ * Trigger: near-black pill in both states; once a wallet is chosen (start icon present) it shows the mono address.
+ * Modal: cream card, ink text, warm hairlines.
  */
 .wallet-adapter-button {
   font-family: var(--font-sans);
@@ -267,7 +404,8 @@
   line-height: 40px;
   padding: 0 18px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--color-ink);
   transition:
     background-color 200ms var(--ease-out-expo),
     border-color 200ms var(--ease-out-expo),
@@ -275,64 +413,68 @@
 }
 
 .wallet-adapter-button-trigger {
-  background-color: var(--color-ember);
-  color: var(--color-ink);
+  background-color: var(--color-ink);
+  color: #ffffff;
 }
 
 .wallet-adapter-button-trigger:not([disabled]):hover {
-  background-color: var(--color-ember-soft);
+  background-color: #2a2a2a;
+}
+
+.wallet-adapter-button[disabled] {
+  background: var(--color-surface-strong);
+  color: var(--color-body);
 }
 
 .wallet-adapter-button-trigger:has(.wallet-adapter-button-start-icon) {
-  background-color: var(--color-glass);
-  border: 1px solid var(--color-hairline-strong);
-  color: var(--color-fg);
   font-family: var(--font-mono);
-  font-weight: 500;
   font-size: 13px;
-  padding: 0 14px 0 8px;
-}
-
-.wallet-adapter-button-trigger:has(.wallet-adapter-button-start-icon):not([disabled]):hover {
-  background-color: rgb(255 240 230 / 0.08);
+  padding: 0 16px 0 7px;
 }
 
 .wallet-adapter-button-start-icon,
 .wallet-adapter-button-start-icon img {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
 }
 
 .wallet-adapter-button-start-icon {
   margin-right: 8px;
 }
 
+.wallet-adapter-button-start-icon img {
+  border-radius: 999px;
+  background: #ffffff;
+}
+
 .wallet-adapter-button:not([disabled]):focus-visible,
-.wallet-adapter-modal-button-close:focus-visible {
-  outline: 2px solid var(--color-ember);
+.wallet-adapter-modal-button-close:focus-visible,
+.wallet-adapter-modal-list-more:focus-visible {
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
 .wallet-adapter-dropdown-list {
-  background: var(--color-ink-raised);
+  background: var(--color-cream);
   border: 1px solid var(--color-hairline-strong);
   border-radius: 16px;
+  box-shadow: var(--shadow-lg);
   font-family: var(--font-sans);
 }
 
 .wallet-adapter-dropdown-list-item {
-  color: var(--color-fg);
+  color: var(--color-ink);
   border-radius: 10px;
 }
 
 .wallet-adapter-dropdown-list-item:not([disabled]):hover {
-  background-color: rgb(255 240 230 / 0.06);
+  background-color: var(--color-surface-card);
 }
 
 .wallet-adapter-modal {
-  background: rgb(10 8 7 / 0.6);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgb(10 10 10 / 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
 .wallet-adapter-modal-overlay {
@@ -340,52 +482,80 @@
 }
 
 .wallet-adapter-modal-wrapper {
-  background: linear-gradient(180deg, rgb(255 240 230 / 0.05), rgb(255 240 230 / 0) 40%), var(--color-ink-raised);
+  background: var(--color-cream);
   border: 1px solid var(--color-hairline-strong);
-  border-radius: 20px;
+  border-radius: 24px;
   box-shadow: var(--shadow-lg);
   font-family: var(--font-sans);
+  color: var(--color-ink);
 }
 
 .wallet-adapter-modal-title {
-  color: var(--color-fg);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.03em;
 }
 
 .wallet-adapter-modal-button-close {
-  background: rgb(255 240 230 / 0.06);
+  background: var(--color-surface-card);
+}
+
+.wallet-adapter-modal-button-close svg {
+  fill: var(--color-body);
+}
+
+.wallet-adapter-modal-button-close:hover svg {
+  fill: var(--color-ink);
+}
+
+.wallet-adapter-modal-list li + li {
+  border-top: 1px solid var(--color-hairline);
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button {
   border-radius: 12px;
   font-size: 16px;
-  color: var(--color-fg);
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  opacity: 1;
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
-  background-color: rgb(255 240 230 / 0.06);
+  background-color: var(--color-surface-card);
 }
 
 .wallet-adapter-modal-list-more {
-  color: var(--color-muted);
+  color: var(--color-body);
+}
+
+.wallet-adapter-modal-list-more svg {
+  fill: var(--color-body);
 }
 
 .wallet-adapter-modal-middle-button {
-  background-color: var(--color-ember);
-  color: var(--color-ink);
+  background-color: var(--color-ink);
+  color: #ffffff;
   border-radius: 999px;
 }
 
-/* Recharts: readable axes and a dark tooltip (CostChart). */
+/* Recharts: readable axes and a white tooltip card (CostChart). */
 .recharts-cartesian-axis-tick-value,
 .recharts-label {
   fill: var(--color-muted);
 }
 
 .recharts-default-tooltip {
-  background: var(--color-ink-raised) !important;
+  background: var(--color-card) !important;
   border: 1px solid var(--color-hairline-strong) !important;
   border-radius: 12px;
-  color: var(--color-fg);
+  color: var(--color-ink);
 }

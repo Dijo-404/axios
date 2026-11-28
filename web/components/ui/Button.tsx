@@ -6,7 +6,7 @@ type StyleProps = { variant?: ButtonVariant; size?: ButtonSize; className?: stri
 type AsButton = StyleProps & Omit<ComponentPropsWithoutRef<"button">, "className" | "children"> & { href?: undefined };
 type AsLink = StyleProps & Omit<ComponentPropsWithoutRef<typeof Link>, "className" | "children">;
 
-/** Pill button. Pass `href` to render a next/link instead of a <button type="button">. */
+/** Pill button (primary = ink pill, arrow = ink pill + coral arrow circle, secondary = surface + hairline, ghost). Pass `href` to render a next/link instead of a <button type="button">. */
 export function Button(props: AsButton | AsLink) {
   if (props.href !== undefined) {
     const { variant, size, className, children, ...link } = props as AsLink;
@@ -38,15 +38,15 @@ function Label({ variant, size = "md", children }: { variant?: ButtonVariant; si
   );
 }
 
-const CIRCLE: Record<ButtonSize, string> = { sm: "size-6", md: "size-7", lg: "size-9" };
+const CIRCLE: Record<ButtonSize, string> = { sm: "size-6", md: "size-8", lg: "size-9" };
 
-/** Ember circle with a north-east arrow; turns to point right on hover. Decorative: the label carries the meaning. */
+/** Coral circle with an ink north-east arrow (7.6:1); turns to point right on hover. Decorative: the label carries the meaning. */
 export function ArrowCircle({ size = "md", className }: { size?: ButtonSize; className?: string }) {
   return (
     <span
       aria-hidden
       className={cx(
-        "grid place-items-center rounded-full bg-ember text-ink transition-transform duration-300 ease-out-expo group-hover:rotate-45 motion-reduce:transition-none",
+        "grid place-items-center rounded-full bg-coral text-ink transition-transform duration-300 ease-out-expo group-hover:rotate-45 motion-reduce:transition-none",
         CIRCLE[size],
         className,
       )}

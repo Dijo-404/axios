@@ -7,6 +7,7 @@ import type { Axios } from "@/lib/idl/axios";
 import { buildFundVault, buildWithdrawAvailable } from "@/lib/tx";
 import { useRun } from "./hooks";
 import { positiveAmount, toAmountInput } from "./logic";
+import { buttonClass } from "@/components/ui/styles";
 import { BTN, Card, INPUT } from "./ui";
 
 export function VaultControls({
@@ -33,54 +34,64 @@ export function VaultControls({
   return (
     <Card title="Vault">
       <form
-        className="flex flex-wrap items-center gap-2"
+        className="flex flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (canFund) void run(() => buildFundVault({ program, funder: signer!, merchant, amount: fundAmount }));
         }}
       >
-        <input
-          className={INPUT}
-          inputMode="decimal"
-          placeholder="50"
-          aria-label="Fund amount (tUSDC)"
-          value={fund}
-          onChange={(e) => setFund(e.target.value)}
-        />
-        <button type="submit" className={BTN} disabled={!canFund}>
-          Fund
-        </button>
+        <p id="vault-fund-hint" className="text-sm text-muted">
+          Fund from the connected wallet&apos;s tUSDC account.
+        </p>
+        <div className="flex items-center gap-2">
+          <input
+            aria-describedby="vault-fund-hint"
+            className={INPUT}
+            inputMode="decimal"
+            placeholder="50"
+            aria-label="Fund amount (tUSDC)"
+            value={fund}
+            onChange={(e) => setFund(e.target.value)}
+          />
+          <button type="submit" className={BTN} disabled={!canFund}>
+            Fund
+          </button>
+        </div>
       </form>
-      <p className="mt-1 text-xs text-muted">From the connected wallet&apos;s tUSDC account.</p>
       <form
-        className="mt-3 flex flex-wrap items-center gap-2"
+        className="mt-5 flex flex-col gap-2 border-t border-hairline pt-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (canWithdraw)
             void run(() => buildWithdrawAvailable({ program, authority: signer!, merchant, amount: withdrawAmount }));
         }}
       >
-        <input
-          className={INPUT}
-          inputMode="decimal"
-          placeholder="10"
-          aria-label="Withdraw amount (tUSDC)"
-          value={withdraw}
-          onChange={(e) => setWithdraw(e.target.value)}
-        />
-        <button
-          type="button"
-          className={BTN}
-          disabled={!signer || available === null}
-          onClick={() => available !== null && setWithdraw(toAmountInput(available))}
-        >
-          Max
-        </button>
-        <button type="submit" className={BTN} disabled={!canWithdraw}>
-          Withdraw
-        </button>
+        <p id="vault-withdraw-hint" className="text-sm text-muted">
+          Withdraw up to Available, to the merchant&apos;s proceeds account.
+        </p>
+        <div className="flex items-center gap-2">
+          <input
+            aria-describedby="vault-withdraw-hint"
+            className={INPUT}
+            inputMode="decimal"
+            placeholder="10"
+            aria-label="Withdraw amount (tUSDC)"
+            value={withdraw}
+            onChange={(e) => setWithdraw(e.target.value)}
+          />
+          <button
+            type="button"
+            className={buttonClass({ variant: "ghost" })}
+            disabled={!signer || available === null}
+            onClick={() => available !== null && setWithdraw(toAmountInput(available))}
+          >
+            Max
+          </button>
+          <button type="submit" className={BTN} disabled={!canWithdraw}>
+            Withdraw
+          </button>
+        </div>
       </form>
-      <p className="mt-1 text-xs text-muted">Up to Available, to the merchant&apos;s proceeds account.</p>
     </Card>
   );
 }

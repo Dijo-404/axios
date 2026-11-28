@@ -29,8 +29,8 @@ function Links({ path }: { path: string | null }) {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "block rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200",
-                active ? "bg-fg/10 text-fg" : "text-muted hover:text-fg",
+                "block rounded-full px-4 py-2 text-sm font-medium leading-none transition-colors duration-200",
+                active ? "bg-ink text-white" : "text-body hover:bg-ink/6 hover:text-ink",
               )}
             >
               {label}

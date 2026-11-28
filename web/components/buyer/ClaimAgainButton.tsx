@@ -8,6 +8,7 @@ import { useProgram } from "@/hooks/useProgram";
 import { txUrl } from "@/lib/explorer";
 import { shortKey } from "@/lib/format";
 import { buildClaim } from "@/lib/tx";
+import { cx } from "@/components/ui/styles";
 import { BUTTON_SECONDARY } from "./common";
 import { TxButton } from "./TxButton";
 
@@ -23,7 +24,7 @@ export function ClaimAgainButton({ receipt }: { receipt: PublicKey }) {
   return (
     <div>
       <TxButton
-        className={BUTTON_SECONDARY}
+        className={cx(BUTTON_SECONDARY, "w-full")}
         disabled={!publicKey}
         skipPreflight
         build={() => {
@@ -38,18 +39,23 @@ export function ClaimAgainButton({ receipt }: { receipt: PublicKey }) {
       >
         Claim again
       </TxButton>
-      <p className="mt-1 text-xs text-muted">
+      <p className="mt-2 text-xs text-muted">
         Shows the program refusing a second payout. The wallet may warn that it will fail: approve anyway.
       </p>
       {failed && (
-        <div role="status" className="mt-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          <p className="font-medium">{failed.signature ? "Refused on-chain" : "Not sent"}</p>
+        <div role="status" className="mt-3 rounded-input border border-coral-soft bg-coral-tint p-3 text-sm text-ink">
+          <p className="flex items-center gap-1.5 font-medium">
+            <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" className="size-3.5 text-error">
+              <path d="m4.5 4.5 7 7m0-7-7 7" strokeLinecap="round" />
+            </svg>
+            {failed.signature ? "Refused on-chain" : "Not sent"}
+          </p>
           {failed.signature && (
             <a href={txUrl(failed.signature)} target="_blank" rel="noreferrer" className="font-mono underline">
               {shortKey(failed.signature, 8)}
             </a>
           )}
-          <code className="mt-1 block break-all font-mono text-xs">{failed.line}</code>
+          <code className="mt-1 block font-mono text-xs break-all">{failed.line}</code>
         </div>
       )}
     </div>

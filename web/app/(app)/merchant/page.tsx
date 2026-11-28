@@ -12,6 +12,7 @@ import { PriceControls } from "@/components/merchant/PriceControls";
 import { PriceHistory } from "@/components/merchant/PriceHistory";
 import { ReceiptsTable } from "@/components/merchant/ReceiptsTable";
 import { StatCards } from "@/components/merchant/StatCards";
+import { KeyLink, Note } from "@/components/merchant/ui";
 import { VaultControls } from "@/components/merchant/VaultControls";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
@@ -34,12 +35,15 @@ const KEEPER = envKey(process.env.NEXT_PUBLIC_KEEPER_PUBKEY)?.toBase58() ?? null
 
 const big = (bn: { toString(): string }) => BigInt(bn.toString());
 
+const H1 = "text-5xl tracking-[-0.04em] sm:text-6xl";
+const ALERT = <path d="M8 2.5 14 13H2zM8 6.5v3m0 1.75v.01" />;
+
 export default function MerchantPage() {
   if (!MERCHANT || !PRODUCT) {
     return (
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        <h1 className="text-2xl font-semibold">Merchant dashboard</h1>
-        <p className="mt-4 text-red-600">Set NEXT_PUBLIC_MERCHANT and NEXT_PUBLIC_PRODUCT (run the setup script).</p>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-10 pb-24 sm:pt-14">
+        <h1 className={H1}>Merchant dashboard</h1>
+        <p className="mt-4 text-error">Set NEXT_PUBLIC_MERCHANT and NEXT_PUBLIC_PRODUCT (run the setup script).</p>
       </main>
     );
   }
@@ -69,29 +73,62 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
   const points = useFetched(() => fetchPricePoints(program, product), pointCount);
   const receipts = useFetched(() => fetchReceiptsByProduct(program, product), merchantKey);
   // One getTransaction per signature: keep the limit at 25, debounce, never poll on a timer.
-  const history = useFetched(() => fetchHistory(connection, program, merchant, 25), `${merchantKey}|${pointCount}`, 1000);
+  const history = useFetched(
+    () => fetchHistory(connection, program, merchant, 25),
+    `${merchantKey}|${pointCount}`,
+    1000,
+  );
   const claimSigners = useMemo(() => lastClaimSigners(history.data ?? []), [history.data]);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Merchant dashboard</h1>
-        <p className="mt-1 text-sm text-muted">
-          Merchant <span className="font-mono">{shortKey(merchant)}</span> · product{" "}
-          <span className="font-mono">{shortKey(product)}</span>
-        </p>
-      </div>
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-10 pb-24 sm:pt-14">
+      <header className="mb-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className={H1}>Merchant dashboard</h1>
+          <p className="mt-4 text-[17px] leading-relaxed">Live from devnet. Amounts in tUSDC.</p>
+        </div>
+        <dl className="flex flex-wrap gap-2">
+          {(
+            [
+              ["Merchant", merchant],
+              ["Product", product],
+            ] as const
+          ).map(([term, key]) => (
+            <div
+              key={term}
+              className="flex items-center gap-2 rounded-full border border-hairline bg-surface py-1.5 pl-3 pr-3.5"
+            >
+              <dt className="label-mono text-[11px] text-muted">{term}</dt>
+              <dd>
+                <KeyLink pubkey={key} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </header>
 
       {!m.loading && !merchantAcc && (
-        <p className="text-red-600">{m.error?.message ?? `Merchant account ${merchant.toBase58()} not found.`}</p>
+        <Note tint="coral" icon={ALERT}>
+          {m.error?.message ?? `Merchant account ${merchant.toBase58()} not found.`}
+        </Note>
       )}
       {!p.loading && !productAcc && (
-        <p className="text-red-600">{p.error?.message ?? `Product account ${product.toBase58()} not found.`}</p>
+        <Note tint="coral" icon={ALERT}>
+          {p.error?.message ?? `Product account ${product.toBase58()} not found.`}
+        </Note>
       )}
       {authority && !signer && (
-        <p className="rounded-lg border border-border bg-surface p-3 text-sm">
+        <Note
+          tint="peach"
+          icon={
+            <>
+              <rect x="3" y="7" width="10" height="7" rx="1.5" />
+              <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+            </>
+          }
+        >
           Connect the merchant wallet (<span className="font-mono">{shortKey(authority)}</span>) to use controls.
-        </p>
+        </Note>
       )}
       {isDemoWindow(productAcc) && <DemoWindowBanner />}
 
@@ -102,7 +139,7 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         totalPaid={merchantAcc ? big(merchantAcc.totalPaid) : null}
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <PriceControls
           program={program}
           product={product}
@@ -113,17 +150,19 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         <VaultControls program={program} merchant={merchant} available={available} signer={signer} />
       </div>
 
-      <PriceHistory points={points.data} error={points.error} authority={authority} />
-      <ReceiptsTable
-        program={program}
-        receipts={receipts.data}
-        error={receipts.error}
-        claimSigners={claimSigners}
-        graceSecs={merchantAcc ? big(merchantAcc.claimGraceSecs) : null}
-        keeper={KEEPER}
-        signer={signer}
-      />
-      <Activity history={history.data} error={history.error} authority={authority} keeper={KEEPER} />
+      <div className="mt-4 flex flex-col gap-4">
+        <PriceHistory points={points.data} error={points.error} authority={authority} />
+        <ReceiptsTable
+          program={program}
+          receipts={receipts.data}
+          error={receipts.error}
+          claimSigners={claimSigners}
+          graceSecs={merchantAcc ? big(merchantAcc.claimGraceSecs) : null}
+          keeper={KEEPER}
+          signer={signer}
+        />
+        <Activity history={history.data} error={history.error} authority={authority} keeper={KEEPER} />
+      </div>
     </main>
   );
 }
