@@ -13,5 +13,13 @@ pub struct SetTerms<'info> {
 }
 
 pub fn handler(ctx: Context<SetTerms>, cap_bps: u16, window_secs: i64, active: bool) -> Result<()> {
-    todo!()
+    require!((MIN_CAP_BPS..=MAX_CAP_BPS).contains(&cap_bps), AxiosError::InvalidTerms);
+    require!((MIN_WINDOW..=MAX_WINDOW).contains(&window_secs), AxiosError::InvalidTerms);
+
+    // Threat 9: receipts snapshot their terms; this affects future buys only
+    let product = &mut ctx.accounts.product;
+    product.cap_bps = cap_bps;
+    product.window_secs = window_secs;
+    product.active = active;
+    Ok(())
 }
