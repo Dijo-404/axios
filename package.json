@@ -1,0 +1,26 @@
+{
+  "name": "axios-v2",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "build:program": "anchor build",
+    "sync-idl": "mkdir -p web/lib/idl && cp target/idl/axios.json web/lib/idl/axios.json && cp target/types/axios.ts web/lib/idl/axios.ts",
+    "idl:check": "anchor build && pnpm sync-idl && git diff --exit-code web/lib/idl",
+    "test": "anchor test",
+    "setup": "tsx scripts/devnet-setup.ts",
+    "localnet": "bash scripts/localnet.sh",
+    "demo:prep": "tsx scripts/demo-prep.ts",
+    "demo:evidence": "tsx scripts/demo-evidence.ts"
+  },
+  "devDependencies": {
+    "@anchor-lang/core": "1.2.2",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0",
+    "bs58": "6.0.0",
+    "tsx": "4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
