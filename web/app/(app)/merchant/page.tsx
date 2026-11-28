@@ -19,7 +19,7 @@ import { VoicePanel } from "@/components/voice/VoicePanel";
 import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
 import { fetchPricePoints, fetchReceiptsByProduct, type Merchant, type Product } from "@/lib/accounts";
-import { fetchHistory } from "@/lib/events";
+import { fetchHistory, type HistoryEvent } from "@/lib/events";
 import { shortKey } from "@/lib/format";
 
 function envKey(value: string | undefined): PublicKey | null {
@@ -74,9 +74,9 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
   const pointCount = productAcc?.pointCount.toString() ?? "";
   const points = useFetched(() => fetchPricePoints(program, product), pointCount);
   const receipts = useFetched(() => fetchReceiptsByProduct(program, product), merchantKey);
-  // One getTransaction per signature: keep the limit at 25, debounce, never poll on a timer.
-  const history = useFetched(
-    () => fetchHistory(connection, program, merchant, 25),
+  // One getTransaction per signature (paced, cached in lib/events): keep the limit at 25, debounce, never poll on a timer.
+  const history = useFetched<HistoryEvent[]>(
+    (partial) => fetchHistory(connection, program, merchant, 25, partial),
     `${merchantKey}|${pointCount}`,
     1000,
   );
