@@ -7,6 +7,7 @@
 //   OUT_DIR    screenshots, videos, logs  (default .claude/qa/<cluster>)
 //   VIDEO=1    record one 1920x1080 video per actor context
 //   HEADLESS=0 show the browser window
+//   GPU=1      render with the machine's GPU (60 fps screencasts); the default SwiftShader draws the landing's WebGL at ~5 fps
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
@@ -25,6 +26,7 @@ export interface Config {
   outDir: string;
   video: boolean;
   headless: boolean;
+  gpu: boolean;
   chains: string[];
 }
 
@@ -40,6 +42,7 @@ export function configFromEnv(defaults: Partial<Config> = {}): Config {
     outDir: e.OUT_DIR ?? defaults.outDir ?? path.join(ROOT, ".claude/qa", cluster),
     video: e.VIDEO === "1" || (defaults.video ?? false),
     headless: e.HEADLESS !== "0" && (defaults.headless ?? true),
+    gpu: e.GPU === "1" || (defaults.gpu ?? false),
     // The wallet adapter maps a localhost RPC to solana:localnet and refuses a chain the account lacks.
     chains: cluster === "localnet" ? ["solana:devnet", "solana:localnet"] : ["solana:devnet"],
   };
@@ -72,7 +75,10 @@ export class Harness {
     const browser = await chromium.launch({
       headless: cfg.headless,
       // Audio from /api/voice/speak plays without a gesture; WebGL for the landing scene in headless.
-      args: ["--autoplay-policy=no-user-gesture-required", "--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+      args: [
+        "--autoplay-policy=no-user-gesture-required",
+        ...(cfg.gpu ? ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=gl"] : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]),
+      ],
     });
     return new Harness(cfg, browser, new Connection(cfg.rpcUrl, "confirmed"));
   }

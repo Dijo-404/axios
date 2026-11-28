@@ -24,15 +24,18 @@ The agent keys (Market Watch, Claim Keeper) are in the README [Devnet deployment
 
 | Step | Signature |
 | --- | --- |
-| fund | [`5UpK1P7F…`](https://explorer.solana.com/tx/5UpK1P7F4ZNw3NQRxdATVgoitTaCRvUvJBcbvUeggwqbxnJ4Ws3fTnRVmP1piZ2GDQ2FY6veEADJU5V9P4CmcVQD?cluster=devnet) |
-| buy | TBD after recording |
-| set_price 16 | TBD after recording |
-| set_price 20 | TBD after recording |
-| claim 4 | TBD after recording |
-| failed second claim (`NotOpen`) | TBD after recording |
-| expire | TBD after recording |
+| fund | [`5g64p72n…`](https://explorer.solana.com/tx/5g64p72n22aMPhGnKTeu8UvdTXC475jZfEnQYLVY7XbxYm4wmR9VNkRtFmnaDD1WNLrR3b2xbvqwaiZApeU52Ti8?cluster=devnet) |
+| buy | [`3T4r6YoL…`](https://explorer.solana.com/tx/3T4r6YoLnPcqRkpMSmH9emcfZA1gNNgub1DRhVK9NjtR9a6Bqvwmk9RCZDyU4FqafMaguz57wfqnEbTagvEcHwDo?cluster=devnet) |
+| set_price 16 | [`646tkRob…`](https://explorer.solana.com/tx/646tkRobaTBZdj9fkYjgfEvxrgTT1kxHPiemSCduUNBEULAVutvAYrRXxnyX5guoDJ733U8anSr11yTcZXhMXrfR?cluster=devnet) |
+| set_price 20 | [`51T7nD5s…`](https://explorer.solana.com/tx/51T7nD5s2GypM2N52irWrrBdDJ6tUKm2vQ35wfUXeX9Zo5MiojisuUFKdJhqVaRhYVitqvW2qXS22nRYh1br4gfi?cluster=devnet) |
+| claim 4 | [`61D3zkwu…`](https://explorer.solana.com/tx/61D3zkwuiPiZjVNXwiKrpWUs1MMkwCRMzNojrKkWfLN7xWt41XcyWD2jc16oF36s34foJPA7z64GNfAeYiTGodDd?cluster=devnet) |
+| failed second claim (`NotOpen`) | [`61QWrPVS…`](https://explorer.solana.com/tx/61QWrPVS6uykcJ32hyJbWM16hju2vczSKCPAXUK8QMko37EcaBkGqfj7GCoDgcdSMx1ocoaBWQ7CK8BhzGCZeVmu?cluster=devnet) |
+| expire | [`3s1QPgMj…`](https://explorer.solana.com/tx/3s1QPgMj6c32ovhSo7iXTvTKGuZazywLdPw817CEh4pnp6PZg5hRaYSR74X2fbHwJCgHiJfbpDHAiXJE48Sfbdwm?cluster=devnet) |
+| set_price 15 (agent scene: Approve on `/agent`) | [`5FRb5JG9…`](https://explorer.solana.com/tx/5FRb5JG9wptkD6royze1dX28N2UQy1UHzdbWnMqh2KA51HVFDwQwxi8iXRfgHSD4pDndrtydqQ1VTrxnLinZDrdy?cluster=devnet) |
+| Claim Keeper claim 4 for buyer 2 (agent scene; signer = keeper, +4 to buyer 2) | [`3XsJsubM…`](https://explorer.solana.com/tx/3XsJsubMUPPn7Vy8Kwe7PdqN3jyEJDZkEyVFNBHsKN8AsEF67QWDsb6ULSjX1NpxPxEyPudkBgsEEqSLBeyKr6wD?cluster=devnet) |
+| Run now evidence (Firecrawl snapshot of the rival listing, sha256 `c2535f82…`) | [`evidence/c2535f82….json`](https://mwemcstdxdthodpvtoam.supabase.co/storage/v1/object/public/evidence/c2535f82eccdf770a8daa4e82531f0b07f8d120b59793dcb50b80bc324e00765.json) |
 
-Fill the TBD rows after the recording:
+Filled from the devnet take on 28 Nov (`scripts/demo-record/record.ts`). `--links` failed on the public devnet RPC (its batched `getTransactions` call gets `Too many requests`), so each link was checked one transaction at a time with the same rules. `claim 4` is buyer 1's own claim: `--links` would return the Claim Keeper's newer claim. How the rows are found:
 
 1. `pnpm demo:evidence --cluster devnet` sends the refused second claim on buyer 1's settled receipt and prints its signature and the `Error Code: NotOpen` log line (D13).
 2. `pnpm demo:evidence --cluster devnet --links` sends nothing and prints all 7 links with `?cluster=devnet`. None may be `missing`. It takes the newest match per step from the last 100 merchant transactions.
