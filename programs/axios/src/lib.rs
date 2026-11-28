@@ -1,13 +1,14 @@
 pub mod constants;
-pub mod error;
+pub mod errors;
+pub mod events;
 pub mod instructions;
+pub mod math;
 pub mod state;
 
 use anchor_lang::prelude::*;
 
-pub use constants::*;
+// Every module exports `handler`, so handlers are called by full path below.
 pub use instructions::*;
-pub use state::*;
 
 declare_id!("9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT");
 
@@ -15,11 +16,80 @@ declare_id!("9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT");
 pub mod axios {
     use super::*;
 
-    pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
-        crate::instructions::initialize::handle_initialize(ctx)
+    pub fn initialize_merchant(ctx: Context<InitializeMerchant>, claim_grace_secs: i64) -> Result<()> {
+        instructions::initialize_merchant::handler(ctx, claim_grace_secs)
     }
 
-    pub fn increment(ctx: Context<Increment>) -> Result<()> {
-        crate::instructions::increment::handle_increment(ctx)
+    pub fn fund_vault(ctx: Context<FundVault>, amount: u64) -> Result<()> {
+        instructions::fund_vault::handler(ctx, amount)
+    }
+
+    pub fn withdraw_available(ctx: Context<WithdrawAvailable>, amount: u64) -> Result<()> {
+        instructions::withdraw_available::handler(ctx, amount)
+    }
+
+    pub fn grant_agent(
+        ctx: Context<GrantAgent>,
+        agent: Pubkey,
+        max_drop_bps: u16,
+        cooldown_secs: i64,
+    ) -> Result<()> {
+        instructions::grant_agent::handler(ctx, agent, max_drop_bps, cooldown_secs)
+    }
+
+    pub fn update_agent(
+        ctx: Context<UpdateAgent>,
+        max_drop_bps: u16,
+        cooldown_secs: i64,
+        active: bool,
+    ) -> Result<()> {
+        instructions::update_agent::handler(ctx, max_drop_bps, cooldown_secs, active)
+    }
+
+    pub fn list_product(
+        ctx: Context<ListProduct>,
+        sku: [u8; 16],
+        price: u64,
+        cap_bps: u16,
+        window_secs: i64,
+    ) -> Result<()> {
+        instructions::list_product::handler(ctx, sku, price, cap_bps, window_secs)
+    }
+
+    pub fn set_price(ctx: Context<SetPrice>, new_price: u64) -> Result<()> {
+        instructions::set_price::handler(ctx, new_price)
+    }
+
+    pub fn set_terms(ctx: Context<SetTerms>, cap_bps: u16, window_secs: i64, active: bool) -> Result<()> {
+        instructions::set_terms::handler(ctx, cap_bps, window_secs, active)
+    }
+
+    pub fn attest_price(ctx: Context<AttestPrice>, observed: u64, evidence: [u8; 32]) -> Result<()> {
+        instructions::attest_price::handler(ctx, observed, evidence)
+    }
+
+    pub fn buy(
+        ctx: Context<Buy>,
+        nonce: u64,
+        expected_price: u64,
+        claim_delegate: Option<Pubkey>,
+    ) -> Result<()> {
+        instructions::buy::handler(ctx, nonce, expected_price, claim_delegate)
+    }
+
+    pub fn set_claim_delegate(ctx: Context<SetClaimDelegate>, delegate: Option<Pubkey>) -> Result<()> {
+        instructions::set_claim_delegate::handler(ctx, delegate)
+    }
+
+    pub fn claim(ctx: Context<Claim>) -> Result<()> {
+        instructions::claim::handler(ctx)
+    }
+
+    pub fn expire(ctx: Context<Expire>) -> Result<()> {
+        instructions::expire::handler(ctx)
+    }
+
+    pub fn close_receipt(ctx: Context<CloseReceipt>) -> Result<()> {
+        instructions::close_receipt::handler(ctx)
     }
 }
