@@ -13,8 +13,14 @@ Axios is a price-drop guarantee enforced by a Solana program. If the store sells
 
 Demo numbers (tUSDC, 6 decimals): the buyer pays 20, a 20% cap reserves 4 in the merchant vault, the store cuts the price to 16, and the buyer claims 4. A second claim fails. A store that cuts to 16 and immediately restores 20 still owes 4.
 
-Live app: TBD · Demo video (under 3:00): TBD · Program id and addresses: see the Addresses section.
+Live app: https://axios-xi-seven.vercel.app · Demo video (under 3:00): TBD · Program id and addresses: see the Addresses section.
 <!-- /section:story -->
+
+<!-- section:built -->
+## Built during the hackathon
+
+Everything in this repo was built during the Dev3pack Global Hackathon (Nov 2026): the Anchor program, tests, Next.js app, Blink and Solana Pay routes, Market Watch and Claim Keeper agents, scripts and CI. The first commit is [`edf3466`](https://github.com/Dijo-404/axios/commit/edf3466) on 28 Nov 2026, and the full history is on `main`. Nothing here was carried over from an earlier project. The idea credit is below in [Credits](#credits).
+<!-- /section:built -->
 
 <!-- section:addresses -->
 ## Devnet deployment
