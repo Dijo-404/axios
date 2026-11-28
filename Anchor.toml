@@ -1,0 +1,24 @@
+skip_local_validator = true
+
+[toolchain]
+anchor_version = "1.2.2"
+solana_version = "4.1.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+axios = "9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT"
+
+[programs.devnet]
+axios = "9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]

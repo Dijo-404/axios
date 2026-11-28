@@ -10,3 +10,5 @@ node_modules/
 test-ledger/
 .anchor/
 *.tsbuildinfo
+.surfpool/
+**/*.rs.bk
