@@ -187,7 +187,8 @@ function Claim() {
         ? { tone: "mint", label: "Paid out", value: r.paid }
         : r.status === "open"
           ? { tone: "coral", label: "Reserved for you", value: r.reserved }
-          : { tone: "coral", label: "You're owed", value: ZERO };
+          : // Expired or closed: nothing is held any more, so a quiet card with what was paid.
+            { tone: "cream", label: "Paid out", value: r.paid };
   const hint = !publicKey
     ? "Connect the buyer's wallet (or its Claim Keeper delegate) to claim."
     : !authorized

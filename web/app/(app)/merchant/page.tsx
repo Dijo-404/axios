@@ -35,13 +35,13 @@ const KEEPER = envKey(process.env.NEXT_PUBLIC_KEEPER_PUBKEY)?.toBase58() ?? null
 
 const big = (bn: { toString(): string }) => BigInt(bn.toString());
 
-const H1 = "text-4xl tracking-[-0.04em] sm:text-5xl";
+const H1 = "text-5xl tracking-[-0.04em] sm:text-6xl";
 const ALERT = <path d="M8 2.5 14 13H2zM8 6.5v3m0 1.75v.01" />;
 
 export default function MerchantPage() {
   if (!MERCHANT || !PRODUCT) {
     return (
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:py-12">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-10 pb-24 sm:pt-14">
         <h1 className={H1}>Merchant dashboard</h1>
         <p className="mt-4 text-error">Set NEXT_PUBLIC_MERCHANT and NEXT_PUBLIC_PRODUCT (run the setup script).</p>
       </main>
@@ -81,11 +81,11 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
   const claimSigners = useMemo(() => lastClaimSigners(history.data ?? []), [history.data]);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-10 sm:py-12">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-10 pb-24 sm:pt-14">
       <header className="mb-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className={H1}>Merchant dashboard</h1>
-          <p className="mt-2 text-muted">Live from devnet. Amounts in tUSDC.</p>
+          <p className="mt-4 text-[17px] leading-relaxed">Live from devnet. Amounts in tUSDC.</p>
         </div>
         <dl className="flex flex-wrap gap-2">
           {(

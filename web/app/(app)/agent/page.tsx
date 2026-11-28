@@ -133,14 +133,14 @@ export default function AgentPage() {
   const proposed = proposalRun?.decision.proposal ? BigInt(proposalRun.decision.proposal.new_price) : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-10 sm:py-12">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-10 pb-24 sm:pt-14">
       <header className="mb-2 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-4xl tracking-[-0.04em] sm:text-5xl">Market Watch</h1>
+            <h1 className="text-5xl tracking-[-0.04em] sm:text-6xl">Market Watch</h1>
             {merchantMode && <StatusChip status="active">Merchant mode</StatusChip>}
           </div>
-          <p className="max-w-md text-body">
+          <p className="max-w-md text-[17px] leading-relaxed">
             The agent reads listings and suggests. Only your signature changes the checkout price.
           </p>
           {!merchantMode && (

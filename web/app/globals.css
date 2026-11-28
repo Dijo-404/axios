@@ -75,36 +75,6 @@
   --color-border: var(--color-hairline);
   /* --color-surface is defined above (contextual). */
 
-  /*
-   * Legacy Tailwind colours still used by existing pages, pointed at the light palette so they match it
-   * (Tailwind's cool defaults clash with cream, and sky-600 fails AA on it). Page agents: switch to the
-   * semantic tokens, then delete this block.
-   */
-  --color-sky-100: var(--color-lavender-tint);
-  --color-sky-600: var(--color-link);
-  --color-sky-800: var(--color-ink);
-  --color-red-50: var(--color-coral-tint);
-  --color-red-300: var(--color-coral-soft);
-  --color-red-600: var(--color-error);
-  --color-red-900: var(--color-ink);
-  --color-green-100: var(--color-mint-tint);
-  --color-green-600: var(--color-positive);
-  --color-green-700: var(--color-positive);
-  --color-green-800: var(--color-ink);
-  --color-amber-50: var(--color-ochre-tint);
-  --color-amber-100: var(--color-ochre-tint);
-  --color-amber-300: var(--color-ochre);
-  --color-amber-800: var(--color-warning);
-  --color-amber-900: var(--color-ink);
-  --color-zinc-200: var(--color-surface-strong);
-  --color-zinc-700: var(--color-body);
-  --color-zinc-800: var(--color-ink);
-  --color-neutral-200: var(--color-surface-strong);
-  --color-neutral-700: var(--color-body);
-  --color-violet-100: var(--color-lavender-tint);
-  --color-violet-800: var(--color-ink);
-  --color-teal-700: var(--color-teal);
-
   /* Type */
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;

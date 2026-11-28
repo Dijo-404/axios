@@ -72,10 +72,11 @@ export default function ConnectPage() {
                   {home === "/merchant" && " (merchant authority)"}
                 </p>
                 <div className="mt-4 grid gap-2.5">
-                  <Button href="/shop" size="lg" variant="arrow" className="w-full">
+                  {/* The wallet's own home is the primary choice; the other stays one tap away. */}
+                  <Button href="/shop" size="lg" variant={home === "/merchant" ? "secondary" : "arrow"} className="w-full">
                     Open shop
                   </Button>
-                  <Button href="/merchant" size="lg" variant="arrow" className="w-full">
+                  <Button href="/merchant" size="lg" variant={home === "/merchant" ? "arrow" : "secondary"} className="w-full">
                     Merchant dashboard
                   </Button>
                 </div>

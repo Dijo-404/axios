@@ -104,7 +104,7 @@ export function ProposalCard({
       </dl>
 
       <Split chart={chart}>
-        <Stat label="Total exposure at p" value={live ? live.cost : null} unit="tUSDC" size="xl" />
+        <Stat label={`Total exposure at ${formatTusdc(p)}`} value={live ? live.cost : null} unit="tUSDC" size="xl" />
         <p className="mt-4 max-w-md font-display text-2xl font-medium leading-tight tracking-[-0.03em] text-fg">
           {live
             ? `Cutting to ${formatTusdc(p)} costs ${formatTusdc(live.cost)} tUSDC across ${n} open receipt${n === 1 ? "" : "s"}`
