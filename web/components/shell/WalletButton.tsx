@@ -7,5 +7,5 @@ import dynamic from "next/dynamic";
 export const WalletButton = dynamic(
   () =>
     import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton),
-  { ssr: false, loading: () => <span aria-hidden className="inline-block h-10 w-36 rounded-full bg-fg/5" /> },
+  { ssr: false, loading: () => <span aria-hidden className="inline-block h-10 w-36 rounded-full bg-ink/10" /> },
 );

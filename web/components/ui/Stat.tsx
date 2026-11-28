@@ -15,7 +15,8 @@ type StatProps = {
   decimals?: number;
   /** Count up to the value when it scrolls into view, and between later values. Off under reduced motion. */
   ticker?: boolean;
-  size?: "md" | "lg";
+  /** md 30px, lg 48-60px, xl 60-96px (the hero number on a signature card). */
+  size?: "md" | "lg" | "xl";
   className?: string;
 };
 
@@ -24,7 +25,12 @@ function write(el: HTMLElement | null, text: string) {
   if (el?.firstChild) el.firstChild.nodeValue = text;
 }
 
-/** Big mono number with a label. The rendered HTML always holds the final value; the ticker only animates it. */
+const SIZE = { md: "text-3xl", lg: "text-5xl sm:text-6xl", xl: "text-6xl sm:text-7xl lg:text-8xl" } as const;
+
+/**
+ * Big mono number with a label. The rendered HTML always holds the final value; the ticker only animates it.
+ * Colours are contextual (fg / muted), so it reads on white cards and inside any Panel tone.
+ */
 export function Stat({ label, value, unit, decimals = 2, ticker = false, size = "md", className }: StatProps) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
@@ -60,8 +66,8 @@ export function Stat({ label, value, unit, decimals = 2, ticker = false, size = 
     <div className={cx("flex flex-col-reverse gap-1.5", className)}>
       <p
         className={cx(
-          "num font-light leading-none tracking-tight text-fg",
-          size === "lg" ? "text-5xl sm:text-6xl" : "text-3xl",
+          "num font-normal leading-none tracking-[-0.04em] text-fg",
+          SIZE[size],
         )}
       >
         <span ref={ref}>{final}</span>

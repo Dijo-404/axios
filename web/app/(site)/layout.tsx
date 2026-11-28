@@ -9,22 +9,18 @@ const PAGES = [
   { href: "/agent", label: "Agent" },
 ] as const;
 
-/** Site chrome (landing + connect): minimal header, ember field behind the hero, footer. */
+/** Site chrome (landing + connect): minimal header on cream, cream footer. */
 export default function SiteLayout({ children }: { children: ReactNode }) {
-  // overflow-clip keeps the tall ember field from making short pages scroll; no z-index here, so -z-2 stays below the grain.
+  // `brand` turns on the display headings. overflow-x-clip keeps tilted hero tags from adding a horizontal scroll;
+  // no z-index here, so the grain stays underneath.
   return (
-    <div className="relative flex flex-1 flex-col overflow-clip">
-      {/* Below the grain (z -1): near-black falling into the ember glow, faded out at the bottom. */}
-      <div
-        aria-hidden
-        className="ember-field pointer-events-none absolute inset-x-0 top-0 -z-2 h-[115svh] [mask-image:linear-gradient(to_bottom,black_75%,transparent)]"
-      />
-      <header className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-5">
-        <Logo />
-        <nav aria-label="Site" className="hidden text-sm text-muted md:block">
+    <div className="brand relative flex flex-1 flex-col overflow-x-clip">
+      <header className="mx-auto flex w-full max-w-7xl items-center gap-8 px-4 py-5 sm:px-6 lg:px-8">
+        <Logo className="-ml-2" />
+        <nav aria-label="Site" className="hidden text-[15px] text-body md:block">
           {PAGES.map(({ href, label }, i) => (
             <span key={href}>
-              <Link href={href} className="hover:text-fg">
+              <Link href={href} className="underline-offset-4 hover:text-ink hover:underline">
                 {label}
               </Link>
               {i < PAGES.length - 1 && ", "}
@@ -33,18 +29,21 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         </nav>
         <Link
           href="/connect"
-          className="group ml-auto inline-flex items-center gap-1.5 border-b border-fg/40 pb-0.5 text-sm text-fg transition-colors hover:border-ember"
+          className="group ml-auto inline-flex items-center gap-1.5 border-b border-ink pb-0.5 text-[15px] font-medium text-ink"
         >
           Launch app
-          <span aria-hidden className="text-ember transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
+          <span
+            aria-hidden
+            className="text-coral-oxide transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          >
             ↗
           </span>
         </Link>
       </header>
       {children}
-      <footer className="border-t border-hairline">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-8 text-sm text-muted">
-          <Logo />
+      <footer className="border-t border-hairline bg-surface-soft">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-10 text-sm text-muted sm:px-6 lg:px-8">
+          <Logo className="-ml-2" />
           <p>A price-drop guarantee enforced by a Solana program.</p>
           <DevnetBadge className="sm:ml-auto" />
         </div>

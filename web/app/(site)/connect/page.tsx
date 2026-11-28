@@ -33,55 +33,59 @@ export default function ConnectPage() {
   }, [requested, home, roleKnown, router]);
 
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-16">
-      <Panel as="div" ticks className="w-full max-w-md p-7 sm:p-9">
-        <DevnetBadge />
-        <h1 className="mt-5 text-3xl font-light text-fg sm:text-4xl">Connect a wallet</h1>
-        <p className="mt-3 text-muted">
-          Phantom, Solflare or Backpack on Solana devnet. The merchant&apos;s wallet opens the dashboard; any other
-          wallet opens the shop.
-        </p>
-
-        {!wallet ? (
-          <Button
-            size="lg"
-            className="mt-7 w-full"
-            disabled={connecting}
-            onClick={() => {
-              setRequested(true);
-              setVisible(true);
-            }}
-          >
-            {connecting ? "Connecting…" : "Connect wallet"}
-          </Button>
-        ) : requested ? (
-          <p role="status" className="mt-7 text-fg">
-            {roleKnown ? `Opening ${home === "/merchant" ? "the merchant dashboard" : "the shop"}…` : "Checking the wallet's role…"}
+    <main className="flex flex-1 items-center justify-center px-4 py-16 sm:py-24">
+      <Panel as="div" ticks className="w-full max-w-md">
+        <div className="sm:p-3">
+          <DevnetBadge />
+          <h1 className="mt-6 text-4xl text-fg sm:text-5xl">Connect a wallet</h1>
+          <p className="mt-4 text-body">
+            Phantom, Solflare or Backpack on Solana devnet. The merchant&apos;s wallet opens the dashboard; any other
+            wallet opens the shop.
           </p>
-        ) : (
-          <>
-            <p className="mt-7 text-sm text-muted">
-              Connected as <span className="num text-fg">{shortKey(wallet)}</span>
-              {home === "/merchant" && " (merchant authority)"}
-            </p>
-            <div className="mt-3 grid gap-2">
-              <Button href="/shop" size="lg" variant={home === "/shop" ? "arrow" : "outline"}>
-                Open shop
-              </Button>
-              <Button href="/merchant" size="lg" variant={home === "/merchant" ? "arrow" : "outline"}>
-                Merchant dashboard
-              </Button>
-            </div>
-            <Button variant="ghost" size="sm" className="mt-3" onClick={() => void disconnect()}>
-              Use another wallet
-            </Button>
-          </>
-        )}
 
-        <p className="mt-7 border-t border-hairline pt-5 text-sm text-muted">
-          Prefer Pollar? The shop has a Pay with Pollar button: sign in with your Solana wallet through Pollar and pay
-          from there.
-        </p>
+          {!wallet ? (
+            <Button
+              size="lg"
+              className="mt-7 w-full"
+              disabled={connecting}
+              onClick={() => {
+                setRequested(true);
+                setVisible(true);
+              }}
+            >
+              {connecting ? "Connecting…" : "Connect wallet"}
+            </Button>
+          ) : requested ? (
+            <p role="status" className="mt-7 text-fg">
+              {roleKnown ? `Opening ${home === "/merchant" ? "the merchant dashboard" : "the shop"}…` : "Checking the wallet's role…"}
+            </p>
+          ) : (
+            <>
+              <p className="mt-7 text-sm text-muted">
+                Connected as <span className="num text-fg">{shortKey(wallet)}</span>
+                {home === "/merchant" && " (merchant authority)"}
+              </p>
+              <div className="mt-3 grid gap-2">
+                <Button href="/shop" size="lg" variant={home === "/shop" ? "arrow" : "secondary"}>
+                  Open shop
+                </Button>
+                <Button href="/merchant" size="lg" variant={home === "/merchant" ? "arrow" : "secondary"}>
+                  Merchant dashboard
+                </Button>
+              </div>
+              <Button variant="ghost" size="sm" className="mt-3" onClick={() => void disconnect()}>
+                Use another wallet
+              </Button>
+            </>
+          )}
+
+          <div className="tone-peach mt-8 rounded-2xl p-4 text-sm">
+            <p className="label-mono text-fg">Prefer Pollar?</p>
+            <p className="mt-2">
+              The shop has a Pay with Pollar button: sign in with your Solana wallet through Pollar and pay from there.
+            </p>
+          </div>
+        </div>
       </Panel>
     </main>
   );
