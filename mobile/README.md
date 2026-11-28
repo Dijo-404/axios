@@ -10,10 +10,10 @@ npx solana-mobile@latest create mobile --template gh:solana-mobile/templates/mob
 
 The app builds no transactions itself. The deployed web app builds them on the same server routes the website, the Blink and the Solana Pay QR use. The app then has the wallet sign and send them:
 
-| Action | Server route | Signed with |
-| --- | --- | --- |
-| Buy | `POST /api/pay/<product>` `{account}` (Solana Pay transaction request) | MWA `signAndSendTransactions` |
-| Claim | `POST /api/actions/claim/<receipt>` `{account}` (Solana Action) | MWA `signAndSendTransactions` |
+| Action | Server route                                                           | Signed with                   |
+| ------ | ---------------------------------------------------------------------- | ----------------------------- |
+| Buy    | `POST /api/pay/<product>` `{account}` (Solana Pay transaction request) | MWA `signAndSendTransactions` |
+| Claim  | `POST /api/actions/claim/<receipt>` `{account}` (Solana Action)        | MWA `signAndSendTransactions` |
 
 Before the wallet opens, the app checks the returned transaction: the fee payer must be your wallet, and every instruction must call the Axios program ([`lib/api.ts`](lib/api.ts)).
 
@@ -29,11 +29,11 @@ The "claimable now" math is a port of the web's eligibility helpers ([`lib/rebat
 
 ## Phone features it uses
 
-| Feature | Library | Android permission |
-| --- | --- | --- |
-| Wallet connect and signing | Mobile Wallet Adapter (`@wallet-ui/react-native-web3js`) | none |
-| Camera QR scanning | `expo-camera` (barcode scanner, QR only) | `CAMERA` (asked when you open Scan to pay; no microphone) |
-| Local notifications | `expo-notifications` | `POST_NOTIFICATIONS` (asked at first launch on Android 13+) |
+| Feature                    | Library                                                  | Android permission                                          |
+| -------------------------- | -------------------------------------------------------- | ----------------------------------------------------------- |
+| Wallet connect and signing | Mobile Wallet Adapter (`@wallet-ui/react-native-web3js`) | none                                                        |
+| Camera QR scanning         | `expo-camera` (barcode scanner, QR only)                 | `CAMERA` (asked when you open Scan to pay; no microphone)   |
+| Local notifications        | `expo-notifications`                                     | `POST_NOTIFICATIONS` (asked at first launch on Android 13+) |
 
 ## Devnet setup
 
@@ -51,11 +51,11 @@ The "claimable now" math is a port of the web's eligibility helpers ([`lib/rebat
 
 The app reads devnet through `https://api.devnet.solana.com` and calls the deployed web app at `https://axios-xi-seven.vercel.app`. To point it somewhere else, set these before you build:
 
-| Variable | Default |
-| --- | --- |
-| `EXPO_PUBLIC_AXIOS_API_URL` | `https://axios-xi-seven.vercel.app` |
-| `EXPO_PUBLIC_RPC_URL` | devnet `clusterApiUrl` |
-| `EXPO_PUBLIC_PRODUCT` | `EPoNP1uz6uzpg6E4RWQmahrmyLetqe9M94VDNmivenHz` (CAMKIT-01) |
+| Variable                    | Default                                                    |
+| --------------------------- | ---------------------------------------------------------- |
+| `EXPO_PUBLIC_AXIOS_API_URL` | `https://axios-xi-seven.vercel.app`                        |
+| `EXPO_PUBLIC_RPC_URL`       | devnet `clusterApiUrl`                                     |
+| `EXPO_PUBLIC_PRODUCT`       | `EPoNP1uz6uzpg6E4RWQmahrmyLetqe9M94VDNmivenHz` (CAMKIT-01) |
 
 ## Install the APK (judges)
 

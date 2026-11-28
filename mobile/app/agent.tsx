@@ -56,7 +56,12 @@ export default function AgentScreen() {
         </Muted>
       </View>
 
-      {merchant.data ? <MerchantAccess authority={authority} /> : null}
+      {merchant.data ? (
+        <MerchantAccess authority={authority} />
+      ) : merchant.error ? (
+        // Without the merchant nothing here can be signed; say why instead of leaving a dead button.
+        <Notice tone="error">Could not read the merchant from devnet: {formatError(merchant.error)}</Notice>
+      ) : null}
 
       <View style={{ gap: 10 }}>
         <Button
@@ -82,7 +87,13 @@ export default function AgentScreen() {
           <Text style={styles.body}>No proposal yet. A cheaper rival listing produces one.</Text>
         </View>
       ) : (
-        <ProposalCard p={proposal.data} price={merchant.data?.product.price ?? null} canSign={canSign} />
+        // Keyed by proposal: a new one starts with no tx outcome from the last.
+        <ProposalCard
+          key={proposal.data.key}
+          p={proposal.data}
+          price={merchant.data?.product.price ?? null}
+          canSign={canSign}
+        />
       )}
     </Screen>
   )

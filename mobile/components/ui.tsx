@@ -14,7 +14,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { color, font, radius } from '@/constants/theme'
 import { useRole } from '@/features/role'
-import { shortKey } from '@/lib/format'
+import { useSeeker } from '@/features/seeker'
+import { formatTusdc, shortKey } from '@/lib/format'
+import type { SeekerStatus } from '@/lib/seeker'
 import { formatError } from '@/utils/format-error'
 
 /** Cream page with the brand row on top; `onRefresh` turns on pull-to-refresh. */
@@ -40,20 +42,58 @@ export function Screen({
 
 function TopBar() {
   return (
-    <View style={s.topBar}>
-      <View style={s.brand} accessible accessibilityRole="header" accessibilityLabel="Axios">
-        <View style={s.dot} />
-        <Text style={s.brandText} numberOfLines={1}>
-          axios
-        </Text>
+    <View style={{ gap: 8 }}>
+      <View style={s.topBar}>
+        <View style={s.brand} accessible accessibilityRole="header" accessibilityLabel="Axios">
+          <View style={s.dot} />
+          <Text style={s.brandText} numberOfLines={1}>
+            axios
+          </Text>
+        </View>
+        <RoleChip />
+        <View style={s.devnet}>
+          <Text style={s.devnetText}>DEVNET</Text>
+        </View>
+        <WalletChip />
       </View>
-      <RoleChip />
-      <View style={s.devnet}>
-        <Text style={s.devnetText}>DEVNET</Text>
-      </View>
-      <WalletChip />
+      <SeekerBadges />
     </View>
   )
+}
+
+// SKR has 6 decimals like tUSDC; under 0.01 would read "0.00", so it is not shown.
+const showSkr = (skr: bigint) => skr >= 10_000n
+
+/** Under the wallet chip: "Seeker owner" and the SKR balance, from a read-only mainnet check. Nothing otherwise. */
+function SeekerBadges() {
+  const { data } = useSeeker()
+  if (!data || (!data.sgt.length && !showSkr(data.skr))) return null
+  return (
+    <View style={s.seekerRow}>
+      {data.sgt.length ? (
+        <View
+          style={[s.chip, { backgroundColor: color.mintTint }]}
+          accessible
+          accessibilityLabel="Seeker owner: this wallet holds a Seeker Genesis Token"
+        >
+          <View style={[s.chipDot, { backgroundColor: color.coral }]} />
+          <Text style={s.chipText}>Seeker owner</Text>
+        </View>
+      ) : null}
+      {showSkr(data.skr) ? (
+        <View style={[s.chip, { backgroundColor: color.surfaceCard }]}>
+          <Text style={[s.chipText, { fontFamily: font.mono }]}>{formatTusdc(data.skr)} SKR</Text>
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+/** The wallet sheet's Seeker line; null while the check runs or after it failed. */
+function seekerLine(status: SeekerStatus | undefined): string | null {
+  if (!status) return null
+  const owner = status.sgt.length ? `Seeker owner, Genesis Token #${status.sgt.join(', #')}` : 'Not a Seeker'
+  return showSkr(status.skr) ? `${owner}\n${formatTusdc(status.skr)} SKR` : owner
 }
 
 /** Header control for the role picked at first launch: reopens the picker. */
@@ -76,12 +116,13 @@ function RoleChip() {
 
 function WalletChip() {
   const { account, connect, disconnect } = useMobileWallet()
+  const seeker = useSeeker().data
   const onPress = () => {
     if (!account) {
       connect().catch((e) => Alert.alert('Wallet not connected', formatError(e)))
       return
     }
-    Alert.alert('Wallet', account.address.toBase58(), [
+    Alert.alert('Wallet', [account.address.toBase58(), seekerLine(seeker)].filter(Boolean).join('\n\n'), [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Disconnect', style: 'destructive', onPress: () => void disconnect() },
     ])
@@ -229,6 +270,7 @@ export const s = StyleSheet.create({
     overflow: 'hidden',
   },
   roleText: { color: color.ink, fontSize: 14, fontWeight: '500' },
+  seekerRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 6 },
   input: {
     minHeight: 52,
     flex: 1,

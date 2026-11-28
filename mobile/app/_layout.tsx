@@ -1,11 +1,13 @@
+import { router, usePathname } from 'expo-router'
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs'
 import { StatusBar } from 'expo-status-bar'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useEffect } from 'react'
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native'
 import 'react-native-reanimated'
 import { AppProviders } from '@/components/app-providers'
 import { color, radius } from '@/constants/theme'
 import { ClaimAlerts } from '@/features/claim-alerts'
-import { useRole } from '@/features/role'
+import { HOME, useRole } from '@/features/role'
 import { RoleGate } from '@/features/role-picker'
 import type { Role } from '@/lib/role'
 
@@ -32,10 +34,31 @@ export default function RootLayout() {
         <Tabs.Screen name="agent" />
       </Tabs>
       <ClaimAlerts />
+      <MerchantBack />
       <RoleGate />
       <StatusBar style="dark" />
     </AppProviders>
   )
+}
+
+/**
+ * Tabs' back goes to the first route, the buyer Shop. In merchant mode back goes to Dashboard, and from there leaves
+ * the app. The role loads async, so this registers after the navigation container's listener and BackHandler runs it
+ * first; the role picker registers later still and keeps its own back.
+ */
+function MerchantBack() {
+  const { role, picking } = useRole()
+  const pathname = usePathname()
+  useEffect(() => {
+    if (role !== 'merchant' || picking) return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (pathname === HOME.merchant) BackHandler.exitApp()
+      else router.navigate(HOME.merchant)
+      return true
+    })
+    return () => sub.remove()
+  }, [role, picking, pathname])
+  return null
 }
 
 /** The web app's pill nav, at the bottom where a thumb reaches it: the active tab is an ink pill. */
