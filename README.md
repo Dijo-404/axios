@@ -17,7 +17,21 @@ Live app: TBD · Demo video (under 3:00): TBD · Program id and addresses: see t
 <!-- /section:story -->
 
 <!-- section:addresses -->
-_TODO_
+## Devnet deployment
+
+| What | Address |
+| --- | --- |
+| Program | [`9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT`](https://explorer.solana.com/address/9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT?cluster=devnet) |
+| tUSDC mint (6 decimals, no freeze authority) | [`8BQZGGg9xiP1kXkTjbGDACLwGm4cQcQB83GN9N5ueZyX`](https://explorer.solana.com/address/8BQZGGg9xiP1kXkTjbGDACLwGm4cQcQB83GN9N5ueZyX?cluster=devnet) |
+| Merchant PDA | [`7wcJsgJrL5MaAmWHf9nTErg3gWwvhsUBU2eF43Km4RMo`](https://explorer.solana.com/address/7wcJsgJrL5MaAmWHf9nTErg3gWwvhsUBU2eF43Km4RMo?cluster=devnet) |
+| Vault (200 tUSDC funded) | [`Gq9zF1Sb2KXxSuoqzuEVTZK2DPec5dAWkLgfLbv24kbw`](https://explorer.solana.com/address/Gq9zF1Sb2KXxSuoqzuEVTZK2DPec5dAWkLgfLbv24kbw?cluster=devnet) |
+| Product CAMKIT-01 (20 tUSDC, 2000 bps, 600 s) | [`EPoNP1uz6uzpg6E4RWQmahrmyLetqe9M94VDNmivenHz`](https://explorer.solana.com/address/EPoNP1uz6uzpg6E4RWQmahrmyLetqe9M94VDNmivenHz?cluster=devnet) |
+| Market Watch agent (policy 2000 bps / 60 s) | [`2zYze2nw8kP5FCqHJynhHFhnHcP8xpZjwxLRBzD33H89`](https://explorer.solana.com/address/2zYze2nw8kP5FCqHJynhHFhnHcP8xpZjwxLRBzD33H89?cluster=devnet) |
+| Claim Keeper | [`CWbRLnhYMbn8dG6yWPgRXNFCX5HGuuKPBZx6Thr3P3Es`](https://explorer.solana.com/address/CWbRLnhYMbn8dG6yWPgRXNFCX5HGuuKPBZx6Thr3P3Es?cluster=devnet) |
+
+Deploy tx: [`2ARUGgfY…`](https://explorer.solana.com/tx/2ARUGgfYUpLHPQsAV3B5cTjKWPRYLzKFNcugdA48z5Ff3HCe7d8DUsaz5MFsZsp95LcyAMPXGSsEwfHzhKUaKDn?cluster=devnet) · Fund vault tx: [`5UpK1P7F…`](https://explorer.solana.com/tx/5UpK1P7F4ZNw3NQRxdATVgoitTaCRvUvJBcbvUeggwqbxnJ4Ws3fTnRVmP1piZ2GDQ2FY6veEADJU5V9P4CmcVQD?cluster=devnet)
+
+Live app: _pending Vercel (#12)_
 <!-- /section:addresses -->
 
 <!-- section:whats-real -->
