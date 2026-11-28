@@ -1,7 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion, useMotionValueEvent, useScroll } from "motion/react";
+import { motion, useMotionValueEvent, useScroll, type MotionValue } from "motion/react";
+import { Burst } from "@/components/ui/Burst";
+import { DrawPath } from "@/components/ui/DrawPath";
+import { RevealText } from "@/components/ui/RevealText";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Stat } from "@/components/ui/Stat";
 import { StatusChip, type ChipStatus } from "@/components/ui/StatusChip";
@@ -77,9 +80,9 @@ export function HowItWorks() {
     <section id="how" aria-labelledby="how-title" className="scroll-mt-4">
       <div className="mx-auto w-full max-w-7xl px-4 pt-16 sm:px-6 md:pt-24 lg:px-8">
         <SectionLabel index="02">How it works</SectionLabel>
-        <h2 id="how-title" className="mt-6 max-w-3xl text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.02] tracking-[-0.04em]">
+        <RevealText id="how-title" className="mt-6 max-w-3xl text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.02] tracking-[-0.04em]">
           Four steps. Every one is a Solana transaction.
-        </h2>
+        </RevealText>
       </div>
       <Sticky />
       <Stacked />
@@ -99,13 +102,9 @@ function Sticky() {
       <div className="sticky top-0 flex h-svh items-center">
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-16 px-8">
           <ol className="relative space-y-8 pl-8">
-            {/* Progress rail: hairline track, ink fill. */}
+            {/* Progress rail: hairline track; the ink line draws down through the four steps as the track scrolls. */}
             <span aria-hidden className="absolute inset-y-1 left-0 w-px bg-hairline-strong" />
-            <motion.span
-              aria-hidden
-              className="absolute left-0 top-1 w-px origin-top bg-fg"
-              style={{ height: "calc(100% - 0.5rem)", scaleY: scrollYProgress }}
-            />
+            <Rail progress={scrollYProgress} className="absolute left-[0.5px] top-1 h-[calc(100%-0.5rem)]" />
             {STEPS.map((st, i) => (
               <li key={st.title} aria-current={i === step ? "step" : undefined} className="relative">
                 <span
@@ -152,7 +151,11 @@ function ReceiptCard({ step, s }: { step: number; s: Step }) {
         <p className="label-mono text-muted">Receipt · CAMKIT-01</p>
         <StatusChip status={s.status}>{s.chip}</StatusChip>
       </div>
-      <Stat label={s.label} value={s.value} unit="tUSDC" size="xl" ticker className="mt-8" />
+      {/* Step 3 (claimed): a one-shot burst from the number, each time the scroll reaches it. */}
+      <div className="relative mt-8 w-fit">
+        <Stat label={s.label} value={s.value} unit="tUSDC" size="xl" ticker />
+        <Burst trigger={step === 2 ? "claimed" : null} />
+      </div>
       {/* Price line: 20.00, then a step down to 16.00 when the price drops. Same path shape, so motion morphs it. */}
       <svg viewBox="0 0 480 90" className="mt-8 w-full overflow-visible" fill="none">
         <path d="M0 20H480M0 70H480" stroke="var(--color-hairline)" strokeDasharray="3 5" />
@@ -208,23 +211,49 @@ function Row({ term, value }: { term: string; value: string }) {
   );
 }
 
-/** Phones and reduced motion: the four steps as a plain numbered list with each step's number. */
+/**
+ * A vertical ink line, 2px wide, that draws top to bottom. Its viewBox is stretched only vertically, so the stroke
+ * keeps its width at any height. `progress` drives it; without one it draws with its own pass through the viewport.
+ */
+function Rail({ progress, className }: { progress?: MotionValue<number>; className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 2 100" preserveAspectRatio="none" className={cx("w-[2px] -translate-x-1/2 overflow-visible", className)}>
+      <DrawPath d="M1 0V100" mode="scroll" progress={progress} stroke="var(--color-fg)" strokeWidth={1.25} />
+    </svg>
+  );
+}
+
+/** Phones, tablets and reduced motion: the four steps as a timeline; the line draws from step to step on scroll. */
 function Stacked() {
   return (
-    <ol className="mx-auto mt-12 grid w-full max-w-7xl gap-px px-4 pb-16 sm:px-6 md:grid-cols-2 md:pb-24 lg:px-8 lg:motion-safe:hidden">
+    <ol className="mx-auto mt-12 w-full max-w-7xl px-4 pb-16 sm:px-6 md:pb-24 lg:px-8 lg:motion-safe:hidden">
       {STEPS.map((st, i) => (
-        <li key={st.title} className="border-t border-hairline-strong pb-6 pt-6 md:pr-10">
-          <div className="flex items-center justify-between gap-4">
-            <p className="num text-xs text-muted">0{i + 1}</p>
-            <StatusChip status={st.status}>{st.chip}</StatusChip>
+        <li key={st.title} className="relative pb-12 pl-9 last:pb-0 md:pl-12">
+          {/* Node on the line, then the segment down to the next step. */}
+          <span aria-hidden className="absolute left-0 top-1 size-[11px] rounded-full border border-fg bg-cream" />
+          {i < STEPS.length - 1 && (
+            <>
+              <span aria-hidden className="absolute bottom-0 left-[5px] top-5 w-px bg-hairline-strong" />
+              <Rail className="absolute left-[5.5px] top-5 h-[calc(100%-1.25rem)]" />
+            </>
+          )}
+          <div className="grid gap-x-12 gap-y-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+            <div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="num text-xs text-muted">0{i + 1}</p>
+                <StatusChip status={st.status}>{st.chip}</StatusChip>
+              </div>
+              <h3 className="mt-3 font-display text-2xl leading-tight tracking-[-0.03em] text-fg md:text-[28px]">{st.title}</h3>
+              <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-body">{st.body}</p>
+            </div>
+            <div className="md:text-right">
+              <p className="num text-5xl leading-none tracking-[-0.04em] text-fg">
+                {st.value.toFixed(2)}
+                <span className="ml-2 text-sm tracking-normal text-muted">tUSDC</span>
+              </p>
+              <p className="mt-1.5 text-sm text-muted">{st.label}</p>
+            </div>
           </div>
-          <h3 className="mt-3 font-display text-2xl leading-tight tracking-[-0.03em] text-fg">{st.title}</h3>
-          <p className="mt-2 max-w-md text-[15px] leading-relaxed text-body">{st.body}</p>
-          <p className="num mt-5 text-5xl leading-none tracking-[-0.04em] text-fg">
-            {st.value.toFixed(2)}
-            <span className="ml-2 text-sm tracking-normal text-muted">tUSDC</span>
-          </p>
-          <p className="mt-1.5 text-sm text-muted">{st.label}</p>
         </li>
       ))}
     </ol>
