@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState, useSyncExternalStore, type Reac
 import { useParams } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, Transaction } from "@solana/web3.js";
+import { ClaimedFlash } from "@/components/buyer/viz/ClaimedFlash";
 import { Panel, type Tone } from "@/components/ui/Panel";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { buttonClass } from "@/components/ui/styles";
@@ -110,6 +111,8 @@ function Claim() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [again, setAgain] = useState<{ text: string; signature?: string; line?: string } | null>(null);
+  // Presentation only: the confirmed claim, for the burst and the "+X.XX tUSDC" count-up.
+  const [claimed, setClaimed] = useState<{ signature: string; amount: bigint } | null>(null);
 
   if (!key) return (
       <Shell>
@@ -153,7 +156,8 @@ function Claim() {
     setBusy(true);
     setNote(null);
     try {
-      await send(best.index, false);
+      const signature = await send(best.index, false);
+      setClaimed({ signature, amount });
     } catch (e) {
       if (!(e instanceof SendTxError)) setNote(message(e)); // SendTxError is already toasted
     } finally {
@@ -212,12 +216,16 @@ function Claim() {
           <StatusChip status={r.status} />
         </div>
         <p className="mt-8 text-lg text-fg">{hero.label}</p>
-        <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="num text-7xl leading-none tracking-[-0.06em] text-fg sm:text-8xl">
-            {formatTusdc(hero.value)}
-          </span>
-          <span className="text-xl text-fg">tUSDC</span>
-        </p>
+        {/* w-fit: the burst centres on the number, not on the whole card. */}
+        <div className="relative w-fit">
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="num text-7xl leading-none tracking-[-0.06em] text-fg sm:text-8xl">
+              {formatTusdc(hero.value)}
+            </span>
+            <span className="text-xl text-fg">tUSDC</span>
+          </p>
+          <ClaimedFlash claim={claimed} className="mt-4" />
+        </div>
         {best && amount > ZERO && (
           <p className="mt-3">
             The price fell to <span className="num text-fg">{formatTusdc(best.price)}</span>{" "}

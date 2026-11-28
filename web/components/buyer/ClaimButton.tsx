@@ -17,6 +17,7 @@ export function ClaimButton({
   points,
   now,
   grace,
+  onClaimed,
 }: {
   receipt: PublicKey;
   data: ReceiptLike;
@@ -24,6 +25,8 @@ export function ClaimButton({
   points: PointLike[];
   now: bigint;
   grace: bigint;
+  /** Called once the claim confirms, with its signature and the amount shown on the button (for the success moment). */
+  onClaimed?: (signature: string, amount: bigint) => void;
 }) {
   const program = useProgram();
   const { publicKey } = useWallet();
@@ -40,6 +43,7 @@ export function ClaimButton({
           if (!publicKey || !best) throw new Error("Nothing to claim");
           return buildClaim({ program, signer: publicKey, receipt, pointIndex: best.index });
         }}
+        onDone={(signature) => onClaimed?.(signature, amount)}
       >
         {enabled ? `Claim ${formatTusdc(amount)} tUSDC` : "Claim"}
       </TxButton>
