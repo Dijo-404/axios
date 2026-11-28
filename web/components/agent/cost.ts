@@ -47,3 +47,9 @@ export function marginalCost(
   }
   return total;
 }
+
+/** The logged rationale minus its closing cost sentence (agent/market-watch/policy.ts): the card states the cost live. */
+export function listingRationale(rationale: string): string {
+  // Anchored at the end: scraped text sits earlier, JSON-quoted, so a forged cost sentence there is kept.
+  return rationale.replace(/\s*Cutting to \S+ costs \S+ tUSDC across \d+ open receipts?\.$/, "");
+}

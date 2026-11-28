@@ -12,7 +12,7 @@ import { rebateCost, type PointLike, type ReceiptLike } from "@/lib/rebate";
 import { buildSetPrice } from "@/lib/tx";
 import { useProgram } from "@/hooks/useProgram";
 import { useSendTx } from "@/hooks/useSendTx";
-import { marginalCost } from "./cost";
+import { listingRationale, marginalCost } from "./cost";
 import { ReadAloud } from "@/components/voice/ReadAloud";
 
 /** The newest proposal, re-priced live from on-chain receipts. Approve is the only path from a rival price to a price record. */
@@ -57,6 +57,8 @@ export function ProposalCard({
   const live = now !== null ? rebateCost(p, receipts, now) : null;
   const marginal = now !== null && graceSecs !== null ? marginalCost(p, receipts, points, now, graceSecs) : null;
   const n = live?.receiptsAffected ?? 0;
+  // The logged cost sentence can be stale and repeats the live one above it, so only the listing part is shown.
+  const why = listingRationale(proposal.rationale);
 
   async function approve() {
     if (!publicKey || !productKey) return;
@@ -116,7 +118,7 @@ export function ProposalCard({
             Marginal vs current best point: <span className="num text-fg">{formatTusdc(marginal)}</span> tUSDC
           </p>
         )}
-        <p className="mt-3 max-w-md text-sm text-muted">{proposal.rationale}</p>
+        <p className="mt-3 max-w-md text-sm text-muted">{why}</p>
         <div className="mt-8 flex flex-col items-start gap-2">
           <Button
             variant="arrow"
@@ -128,7 +130,7 @@ export function ProposalCard({
           </Button>
           {live && (
             <ReadAloud
-              text={`Cutting to ${formatTusdc(p)} costs ${formatTusdc(live.cost)} tUSDC across ${n} open receipt${n === 1 ? "" : "s"}. ${proposal.rationale}`}
+              text={`Cutting to ${formatTusdc(p)} costs ${formatTusdc(live.cost)} tUSDC across ${n} open receipt${n === 1 ? "" : "s"}. ${why}`}
               disabled={!merchantMode}
             />
           )}
