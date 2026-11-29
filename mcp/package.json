@@ -1,0 +1,28 @@
+{
+  "name": "axios-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP server: price-protected Axios checkout for AI agents (Solana devnet). Unsigned transactions only.",
+  "type": "module",
+  "bin": {
+    "axios-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "smoke": "tsx scripts/smoke.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@solana/web3.js": "1.99.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
