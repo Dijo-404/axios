@@ -1,10 +1,11 @@
-import { clusterApiUrl, Connection, PublicKey } from "@solana/web3.js";
+import { Connection, PublicKey } from "@solana/web3.js";
 import { fetchProduct } from "../../../../lib/accounts";
 import { formatTusdc } from "../../../../lib/format";
 import { sessionPda } from "../../../../lib/pda";
 import { getReadonlyProgram } from "../../../../lib/program";
 import { sessionCutError, toSessionRules } from "../../../../lib/session";
 import { buildSetPriceSession, serializeTx } from "../../../../lib/tx";
+import { serverRpcUrl } from "../../../../lib/rpc";
 
 // Transaction request for the Seeker app as a session key: body { account, price } -> unsigned set_price_session,
 // signed and paid by the session key. Same input rules as /api/merchant/set-price. Relative imports so vitest resolves them.
@@ -51,7 +52,7 @@ export async function POST(req: Request): Promise<Response> {
     if (!merchantKey || !productKey) return fail("Set NEXT_PUBLIC_MERCHANT and NEXT_PUBLIC_PRODUCT", 500);
 
     const program = getReadonlyProgram(
-      new Connection(process.env.NEXT_PUBLIC_RPC_URL || clusterApiUrl("devnet"), "confirmed"),
+      new Connection(serverRpcUrl(), "confirmed"),
     );
     const sessionKey = sessionPda(merchantKey, account, program.programId)[0];
     // shortcut: an RPC failure here also maps to 404, as in /api/merchant/set-price.

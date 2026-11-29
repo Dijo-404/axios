@@ -1,9 +1,10 @@
-import { clusterApiUrl, Connection, PublicKey } from "@solana/web3.js";
+import { Connection, PublicKey } from "@solana/web3.js";
 import { fetchProduct } from "@/lib/accounts";
 import { formatTusdc } from "@/lib/format";
 import { getReadonlyProgram } from "@/lib/program";
 import { maxRebate } from "@/lib/rebate";
 import { buildBuy, serializeTx } from "@/lib/tx";
+import { serverRpcUrl } from "@/lib/rpc";
 
 // Solana Pay transaction request (not the Actions format: no `type` field in the POST response).
 // No `runtime` / `dynamic` exports: next.config enables cacheComponents, which removes both
@@ -38,7 +39,7 @@ export async function POST(req: Request, ctx: Ctx): Promise<Response> {
     if (!account) return fail("Invalid account: expected a base58 public key", 400);
 
     const program = getReadonlyProgram(
-      new Connection(process.env.NEXT_PUBLIC_RPC_URL || clusterApiUrl("devnet"), "confirmed"),
+      new Connection(serverRpcUrl(), "confirmed"),
     );
     // Decoding throws on a wallet or another non-Product account.
     // shortcut: an RPC failure here also maps to 404; split it out if wallets ever surface the wrong error.

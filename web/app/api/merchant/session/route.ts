@@ -1,8 +1,9 @@
-import { clusterApiUrl, Connection, PublicKey } from "@solana/web3.js";
+import { Connection, PublicKey } from "@solana/web3.js";
 import { fetchProduct } from "../../../../lib/accounts";
 import { sessionPda } from "../../../../lib/pda";
 import { getReadonlyProgram } from "../../../../lib/program";
 import { lowestSessionPrice, sessionBlocked, toSessionRules } from "../../../../lib/session";
+import { serverRpcUrl } from "../../../../lib/rpc";
 
 // GET ?account=<wallet>: that wallet's PriceSession on the configured merchant, for the Seeker app's session-key card.
 // Amounts are base-unit strings (u64), times are unix seconds. Relative imports so vitest resolves them.
@@ -29,7 +30,7 @@ export async function GET(req: Request): Promise<Response> {
     if (!merchantKey || !productKey) return fail("Set NEXT_PUBLIC_MERCHANT and NEXT_PUBLIC_PRODUCT", 500);
 
     const program = getReadonlyProgram(
-      new Connection(process.env.NEXT_PUBLIC_RPC_URL || clusterApiUrl("devnet"), "confirmed"),
+      new Connection(serverRpcUrl(), "confirmed"),
     );
     const [session, product] = await Promise.all([
       program.account.priceSession

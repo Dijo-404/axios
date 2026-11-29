@@ -4,11 +4,12 @@ import {
   type ActionGetResponse,
   type ActionPostResponse,
 } from "@solana/actions";
-import { clusterApiUrl, Connection, PublicKey } from "@solana/web3.js";
+import { Connection, PublicKey } from "@solana/web3.js";
 import { fetchMerchant, fetchPricePoints, toPointLike, toReceiptLike, type Receipt } from "@/lib/accounts";
 import { getReadonlyProgram } from "@/lib/program";
 import { bestPoint, claimable, eligibility, type PointLike, type ReceiptLike } from "@/lib/rebate";
 import { buildClaim, serializeTx } from "@/lib/tx";
+import { serverRpcUrl } from "@/lib/rpc";
 
 // No `runtime` / `dynamic` exports: next.config enables cacheComponents, which removes both
 // (Next 16 route segment config). Reading params / req.url already makes these handlers per request.
@@ -76,7 +77,7 @@ async function load(ctx: Ctx) {
   const key = parseKey((await ctx.params).receipt);
   if (!key) return fail("Invalid receipt address", 400);
   const program = getReadonlyProgram(
-    new Connection(process.env.NEXT_PUBLIC_RPC_URL || clusterApiUrl("devnet"), "confirmed"),
+    new Connection(serverRpcUrl(), "confirmed"),
   );
   const raw: Receipt | null = await program.account.receipt.fetchNullable(key, "confirmed").catch((e: unknown) => {
     // Some other account lives there: a wrong address (404), not a server error. RPC errors still throw (500).

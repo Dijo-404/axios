@@ -3,6 +3,7 @@ import { fetchMerchant } from '../../../../lib/accounts';
 import { getReadonlyProgram } from '../../../../lib/program';
 import { precheckRunNow, runTick, verifyRunNow } from '../../../../agent/market-watch/run';
 import type { RunsResponse } from '../../../../agent/types';
+import { serverRpcUrl } from "@/lib/rpc";
 
 // No `runtime`/`dynamic` exports: cacheComponents rejects both. Node.js is the default runtime, and POST
 // handlers always run per request.
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
 
   let authority: PublicKey;
   try {
-    const program = getReadonlyProgram(new Connection(process.env.NEXT_PUBLIC_RPC_URL ?? '', 'confirmed'));
+    const program = getReadonlyProgram(new Connection(serverRpcUrl(), 'confirmed'));
     const merchant = await fetchMerchant(program, new PublicKey(process.env.NEXT_PUBLIC_MERCHANT ?? ''));
     if (!merchant) return reply(500, 'merchant account not found');
     authority = merchant.authority;
