@@ -16,6 +16,7 @@ import {
   type Receipt,
 } from '@/lib/accounts'
 import { requestTx } from '@/lib/api'
+import { fetchSession } from '@/lib/session'
 import { base58 } from '@/lib/base58'
 import { claimableNow, type PointLike } from '@/lib/rebate'
 
@@ -44,6 +45,18 @@ export function useMerchant() {
       const vault = await connection.getTokenAccountBalance(merchant.vault, 'confirmed')
       return { key: product.merchant, merchant, product, vault: BigInt(vault.value.amount) }
     },
+  })
+}
+
+/** The connected wallet's PriceSession on the demo merchant (null without one), read through the web app. Polls. */
+export function useSession() {
+  const { account } = useMobileWallet()
+  const key = account?.address.toBase58()
+  return useQuery({
+    queryKey: ['session', key],
+    enabled: !!key,
+    refetchInterval: AppConfig.pollMs,
+    queryFn: () => fetchSession(AppConfig.apiBase, key!),
   })
 }
 
