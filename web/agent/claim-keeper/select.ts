@@ -1,5 +1,5 @@
 // Pure selection logic for Claim Keeper: which receipts to claim, with which point, and when the final sweep runs.
-import { bestPoint, claimable, type PointLike, type ReceiptLike } from "../../lib/rebate";
+import { bestPoint, claimable, eligibility, type PointLike, type ReceiptLike } from "../../lib/rebate";
 
 // BigInt(...) not literals: web/tsconfig.json targets ES2017 (TS2737).
 const ZERO = BigInt(0);
@@ -21,25 +21,53 @@ export interface ClaimPlan {
   amount: bigint;
 }
 
-/** One plan per Open receipt delegated to `keeper` with something claimable, using the cheapest eligible point. */
-export function selectClaims(a: {
+export interface SkippedReceipt {
+  receipt: string;
+  buyer: string;
+  reason: string;
+}
+
+interface SelectArgs {
   receipts: DelegatedReceipt[];
   pointsByProduct: Map<string, PointLike[]>;
   keeper: string;
   now: bigint;
   graceSecs: bigint;
-}): ClaimPlan[] {
+}
+
+/** One plan per Open receipt delegated to `keeper` with something claimable, using the cheapest eligible point. */
+export function selectClaims(a: SelectArgs): ClaimPlan[] {
+  return explainClaims(a).plans;
+}
+
+/** selectClaims plus, for every receipt without a plan, why (the `--once` summary prints these). */
+export function explainClaims(a: SelectArgs): { plans: ClaimPlan[]; skipped: SkippedReceipt[] } {
   const plans: ClaimPlan[] = [];
+  const skipped: SkippedReceipt[] = [];
   for (const d of a.receipts) {
     const r = d.receipt;
-    if (r.status !== "open" || r.claimDelegate !== a.keeper) continue;
-    const best = bestPoint(r, a.pointsByProduct.get(d.product) ?? [], a.now, a.graceSecs);
+    const skip = (reason: string) => skipped.push({ receipt: d.pubkey, buyer: d.buyer, reason });
+    if (r.status !== "open") {
+      skip(`receipt is ${r.status}`);
+      continue;
+    }
+    if (r.claimDelegate !== a.keeper) {
+      skip("not delegated to this keeper");
+      continue;
+    }
+    const points = a.pointsByProduct.get(d.product) ?? [];
+    const best = bestPoint(r, points, a.now, a.graceSecs);
     const amount = best ? claimable(r, best) : ZERO;
     if (best && amount > ZERO) {
       plans.push({ receipt: d.pubkey, product: d.product, buyer: d.buyer, pointIndex: best.index, amount });
+    } else if (points.length === 0) {
+      skip("no price points");
+    } else {
+      const errors = new Set(points.map((p) => eligibility(r, p, a.now, a.graceSecs)).map((e) => (e.ok ? "NothingToClaim" : e.error)));
+      skip(`no eligible price point (${[...errors].join(", ")})`);
     }
   }
-  return plans;
+  return { plans, skipped };
 }
 
 /** Unix seconds of the last-chance sweep: 2 minutes before the claim period closes. */
