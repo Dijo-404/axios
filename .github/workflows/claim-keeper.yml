@@ -1,0 +1,64 @@
+name: Claim Keeper
+
+# One Claim Keeper sweep every 5 minutes, so rebates are claimed without an always-on machine.
+# The keeper key can only pay receipt buyers (the program derives the buyer's token account); it spends fee SOL only.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never two sweeps at once: a queued run waits for the running one instead of racing it for the same claims.
+concurrency:
+  group: claim-keeper
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Public devnet deployment (README, "Point the web app at the live devnet deployment").
+      NEXT_PUBLIC_RPC_URL: https://api.devnet.solana.com
+      NEXT_PUBLIC_PROGRAM_ID: 9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT
+      NEXT_PUBLIC_MINT: 8BQZGGg9xiP1kXkTjbGDACLwGm4cQcQB83GN9N5ueZyX
+      NEXT_PUBLIC_MERCHANT: 7wcJsgJrL5MaAmWHf9nTErg3gWwvhsUBU2eF43Km4RMo
+      NEXT_PUBLIC_PRODUCT: EPoNP1uz6uzpg6E4RWQmahrmyLetqe9M94VDNmivenHz
+      NEXT_PUBLIC_KEEPER_PUBKEY: CWbRLnhYMbn8dG6yWPgRXNFCX5HGuuKPBZx6Thr3P3Es
+    steps:
+      # Forks and repos without the secret skip cleanly instead of failing every 5 minutes.
+      - name: Check for the keeper secret
+        id: secret
+        env:
+          CLAIM_KEEPER_KEYPAIR: ${{ secrets.CLAIM_KEEPER_KEYPAIR }}
+        run: |
+          if [ -z "$CLAIM_KEEPER_KEYPAIR" ]; then
+            echo "::notice::CLAIM_KEEPER_KEYPAIR secret is not set; skipping the sweep. Set it with: gh secret set CLAIM_KEEPER_KEYPAIR"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.present == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        if: steps.secret.outputs.present == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.secret.outputs.present == 'true'
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter web...
+        if: steps.secret.outputs.present == 'true'
+
+      - name: Sweep once
+        if: steps.secret.outputs.present == 'true'
+        # The key reaches only this step and the check above, not dependency install scripts.
+        env:
+          CLAIM_KEEPER_KEYPAIR: ${{ secrets.CLAIM_KEEPER_KEYPAIR }}
+        run: pnpm --filter web keeper --once

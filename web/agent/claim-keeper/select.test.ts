@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PointLike, ReceiptLike } from "../../lib/rebate";
-import { finalSweepAt, selectClaims, type DelegatedReceipt } from "./select";
+import { explainClaims, finalSweepAt, selectClaims, type DelegatedReceipt } from "./select";
 
 // BigInt(...) not `0n`: web/tsconfig.json targets ES2017, which rejects bigint literals (TS2737).
 const b = BigInt;
@@ -109,5 +109,47 @@ describe("selectClaims", () => {
 describe("finalSweepAt", () => {
   it("is 2 minutes before deadlineTs + grace", () => {
     expect(finalSweepAt(receipt(), GRACE)).toBe(DEADLINE + b(30) - b(120));
+  });
+});
+
+// The --once summary: every checked receipt is either a plan or a skip with a reason.
+describe("explainClaims", () => {
+  const explain = (rs: DelegatedReceipt[], points: PointLike[], now = NOW) =>
+    explainClaims({ receipts: rs, pointsByProduct: new Map([[PRODUCT, points]]), keeper: K, now, graceSecs: GRACE });
+  const at = (pubkey: string, r: ReceiptLike): DelegatedReceipt => ({ pubkey, product: PRODUCT, buyer: "B1", receipt: r });
+
+  it("splits receipts into plans and reasoned skips", () => {
+    const { plans, skipped } = explain(
+      [
+        at("R1", receipt()),
+        at("R2", receipt({ status: "settled" })),
+        at("R3", receipt({ claimDelegate: OTHER })),
+        at("R4", receipt({ paid: b(4) * T })),
+      ],
+      [point(1, 16)],
+    );
+    expect(plans.map((p) => p.receipt)).toEqual(["R1"]);
+    expect(skipped).toEqual([
+      { receipt: "R2", buyer: "B1", reason: "receipt is settled" },
+      { receipt: "R3", buyer: "B1", reason: "not delegated to this keeper" },
+      { receipt: "R4", buyer: "B1", reason: "no eligible price point (NothingToClaim)" },
+    ]);
+  });
+
+  it("names the program's eligibility errors, or a missing price feed", () => {
+    expect(explain([at("R1", receipt())], [point(0, 16), point(1, 20)]).skipped[0].reason).toBe(
+      "no eligible price point (PointBeforePurchase, NoPriceDrop)",
+    );
+    expect(explain([at("R1", receipt())], [point(1, 16)], DEADLINE + GRACE).skipped[0].reason).toBe(
+      "no eligible price point (ClaimWindowClosed)",
+    );
+    expect(explain([at("R1", receipt())], []).skipped[0].reason).toBe("no price points");
+  });
+
+  it("agrees with selectClaims", () => {
+    const rs = [at("R1", receipt()), at("R2", receipt({ paid: b(2) * T }))];
+    expect(explain(rs, [point(1, 16)]).plans).toEqual(
+      selectClaims({ receipts: rs, pointsByProduct: new Map([[PRODUCT, [point(1, 16)]]]), keeper: K, now: NOW, graceSecs: GRACE }),
+    );
   });
 });
