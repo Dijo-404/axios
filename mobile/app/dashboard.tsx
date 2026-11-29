@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native'
-import { MerchantAccess, useCanSign } from '@/components/merchant'
+import { MerchantAccess, SessionKeyCard, useCanSign } from '@/components/merchant'
 import { TxOutcome, useTx } from '@/components/tx-button'
 import { Button, Card, H1, Link, Muted, Notice, Screen, s } from '@/components/ui'
 import { color, font, radius } from '@/constants/theme'
-import { useMerchant } from '@/features/axios'
+import { useMerchant, useSession } from '@/features/axios'
 import { explorerAddress, formatTusdc, parsePrice } from '@/lib/format'
 import { formatError } from '@/utils/format-error'
 
@@ -15,6 +15,7 @@ export default function DashboardScreen() {
   const { data, error, isPending, refetch, isRefetching } = useMerchant()
   const authority = data?.merchant.authority.toBase58() ?? null
   const canSign = useCanSign(authority)
+  const { data: session } = useSession()
 
   return (
     <Screen onRefresh={() => void refetch()} refreshing={isRefetching}>
@@ -45,7 +46,11 @@ export default function DashboardScreen() {
             </View>
           </View>
 
-          <MerchantAccess authority={authority} />
+          {!canSign && session && session.status !== 'ended' ? (
+            <SessionKeyCard price={data.product.price} session={session} />
+          ) : (
+            <MerchantAccess authority={authority} />
+          )}
           <PriceControls price={data.product.price} sku={data.product.sku} canSign={canSign} />
           <Link title="Merchant on Solana Explorer" url={explorerAddress(data.key.toBase58())} />
         </>
