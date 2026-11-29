@@ -168,9 +168,9 @@ describe("tx builders", () => {
         merchant,
         product,
         agentPolicyPda(merchant, agent, pid)[0],
-        agentBudgetPda(agentPolicyPda(merchant, agent, pid)[0], pid)[0],
         pricePointPda(product, POINT_COUNT, pid)[0],
         SystemProgram.programId,
+        agentBudgetPda(agentPolicyPda(merchant, agent, pid)[0], pid)[0],
       ),
     );
   });

@@ -14,14 +14,15 @@ pub struct AttestPrice<'info> {
     #[account(mut, seeds = [AGENT_SEED, product.merchant.as_ref(), agent.key().as_ref()],
         bump = policy.bump, has_one = merchant)]
     pub policy: Account<'info, AgentPolicy>,
-    /// CHECK: the AgentBudget PDA for this policy, fixed by seeds so a client cannot omit or swap it.
-    /// Empty (never set) means no extra cap; otherwise enforce_budget checks owner and discriminator.
-    #[account(mut, seeds = [BUDGET_SEED, policy.key().as_ref()], bump)]
-    pub agent_budget: UncheckedAccount<'info>,
     #[account(init, payer = agent, space = 8 + PricePoint::INIT_SPACE,
         seeds = [POINT_SEED, product.key().as_ref(), &product.point_count.to_le_bytes()], bump)]
     pub point: Account<'info, PricePoint>,
     pub system_program: Program<'info, System>,
+    /// CHECK: the AgentBudget PDA for this policy, fixed by seeds so a client cannot omit or swap it.
+    /// Empty (never set) means no extra cap; otherwise enforce_budget checks owner and discriminator.
+    /// Last on purpose: the pre-budget program ignores a trailing account, so new clients work on both.
+    #[account(mut, seeds = [BUDGET_SEED, policy.key().as_ref()], bump)]
+    pub agent_budget: UncheckedAccount<'info>,
 }
 
 pub fn handler(ctx: Context<AttestPrice>, observed: u64, evidence: [u8; 32]) -> Result<()> {

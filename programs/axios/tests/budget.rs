@@ -208,3 +208,16 @@ fn extra_budget_address_cannot_be_swapped() {
         assert_eq!(point_count(&s), 2);
     })
 }
+
+#[test]
+fn extra_budget_prefunded_system_account_is_unset() {
+    skip_if_unimplemented(|| {
+        let (s, agent) = agent_scenario();
+        // Anyone can send lamports to the PDA: it stays System-owned and empty, so no cap applies.
+        airdrop(&s, &budget_pda(&s, &agent), 1);
+        ok(attest(&s, &agent, tusdc(17)));
+        // set_agent_budget still creates it over the lamports.
+        ok(ix::set_agent_budget(&s, SetAgentBudgetArgs::new(agent.pubkey(), tusdc(10), 0)));
+        assert_eq!(budget(&s, &agent).max_reserved, tusdc(10));
+    })
+}

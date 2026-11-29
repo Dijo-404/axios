@@ -216,9 +216,9 @@ export async function buildAttestPrice(p: {
       merchant: prod.merchant,
       product,
       policy,
-      agentBudget: agentBudgetPda(policy, program.programId)[0],
       point: pricePointPda(product, big(prod.pointCount), program.programId)[0],
       systemProgram: SystemProgram.programId,
+      agentBudget: agentBudgetPda(policy, program.programId)[0],
     })
     .instruction();
   return toTx(program, agent, ix);

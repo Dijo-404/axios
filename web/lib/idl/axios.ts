@@ -92,32 +92,6 @@ export type Axios = {
           }
         },
         {
-          "name": "agentBudget",
-          "docs": [
-            "Empty (never set) means no extra cap; otherwise enforce_budget checks owner and discriminator."
-          ],
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  98,
-                  117,
-                  100,
-                  103,
-                  101,
-                  116
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "policy"
-              }
-            ]
-          }
-        },
-        {
           "name": "point",
           "writable": true,
           "pda": {
@@ -147,6 +121,33 @@ export type Axios = {
         {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "agentBudget",
+          "docs": [
+            "Empty (never set) means no extra cap; otherwise enforce_budget checks owner and discriminator.",
+            "Last on purpose: the pre-budget program ignores a trailing account, so new clients work on both."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  100,
+                  103,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "policy"
+              }
+            ]
+          }
         }
       ],
       "args": [
