@@ -42,7 +42,7 @@
 <tr>
 <td width="33%" valign="top"><a href="https://youtu.be/_5uCYreOlqg"><img src="docs/media/readme/poster-demo.jpg" alt="Watch the demo (1:59)"></a><br><b>Demo, 1:53.</b> One take on the live site. Every transaction in it ran on devnet.</td>
 <td width="33%" valign="top"><a href="https://youtu.be/zuMiuVkTH28"><img src="docs/media/readme/poster-pitch.jpg" alt="Watch the pitch (1:25)"></a><br><b>Pitch, 1:20.</b> The problem, why Solana, and what is live.</td>
-<td width="33%" valign="top"><a href="https://youtu.be/ktNfiwRnIEk"><img src="docs/media/readme/poster-seeker.jpg" alt="Watch Axios on a real phone (1:05)"></a><br><b>Android, 1:05.</b> A real phone: Mobile Wallet Adapter, Phantom signs a devnet buy.</td>
+<td width="33%" valign="top"><a href="https://youtu.be/gdPdxr3ya6Y"><img src="docs/media/readme/poster-seeker.jpg" alt="Watch Axios on a real phone (1:01)"></a><br><b>Android, 1:05.</b> A real phone: Mobile Wallet Adapter, a devnet buy, a session-key price cut and the claim.</td>
 </tr>
 </table>
 
@@ -180,7 +180,7 @@ A compromised API therefore can't slip in a transfer, a fee drain or a different
 | [Supabase](#supabase) | ✅ Met | [Market Watch at 0:58](https://youtu.be/_5uCYreOlqg?t=58) | [`log.ts`](web/agent/log.ts) |
 | [Pollar (Payments)](#pollar-payments) | ✅ Met, with a devnet purchase signed through Pollar | [Ways to pay at 1:45](https://youtu.be/_5uCYreOlqg?t=105) | [Pay with Pollar](#pay-with-pollar) |
 | [ElevenLabs](#elevenlabs) | ✅ Met | [Voice console at 0:22](https://youtu.be/_5uCYreOlqg?t=22) | [Voice console](#voice-console) |
-| [Solana Mobile Seeker](#solana-mobile-seeker) | ✅ Met, plus the SGT bonus | [Android, 1:05](https://youtu.be/ktNfiwRnIEk) | [Seeker app](#seeker-app-android) |
+| [Solana Mobile Seeker](#solana-mobile-seeker) | ✅ Met, plus the SGT bonus | [Android, 1:01](https://youtu.be/gdPdxr3ya6Y) | [Seeker app](#seeker-app-android) |
 
 The requirements below are each track's qualification requirements from the Dev3pack dashboard. Paste-ready form text for every track is in [docs/SUBMISSION.md](docs/SUBMISSION.md#tracks-to-enter).
 
@@ -243,7 +243,7 @@ Code: [`tts.ts`](web/lib/voice/tts.ts) · [`speak/route.ts`](web/app/api/voice/s
 
 - [x] An Android app with Mobile Wallet Adapter, scaffolded from the official `expo-web3js-minimal` template: [`mobile/`](mobile/).
 - [x] A signed APK: [`axios-seeker-v1.2.0.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.2.0/axios-seeker-v1.2.0.apk). It is signed with the app's own release key, which the site's [`assetlinks.json`](https://axios-xi-seven.vercel.app/.well-known/assetlinks.json) lists.
-- [x] A phone clip of the wallet flow: [1:05 on a real phone](https://youtu.be/ktNfiwRnIEk). It shows Connect, Phantom's confirm sheet, a confirmed devnet buy, My receipts, merchant mode and the Seeker check.
+- [x] A phone clip of the wallet flow: [1:01 on a real phone](https://youtu.be/gdPdxr3ya6Y). It shows Connect, a confirmed devnet buy, the phone cutting the price as a merchant session key, and the claim paid out.
 - [x] Bonus, SKR and the Seeker Genesis Token. The wallet sheet checks for a Seeker Genesis Token with `@solana-mobile/skr-genesis-token`, plus the documented mint-authority check, and shows a Seeker badge and the SKR balance ([`lib/seeker.ts`](mobile/lib/seeker.ts)).
 
 ## Proof
