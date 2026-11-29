@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Keypair } from "@solana/web3.js";
+import { productPda, skuBytes } from "./pda";
 import { parseProductParam, resolveShopProduct } from "./shop";
 
 const key = () => Keypair.generate().publicKey;
@@ -20,8 +21,10 @@ describe("parseProductParam", () => {
 describe("resolveShopProduct", () => {
   const merchant = key();
   const fallback = key();
-  const param = key();
-  const base = { param, fallback, merchant, account: { merchant }, loading: false };
+  const sku = Array.from(skuBytes("CAMKIT-02"));
+  const programId = key();
+  const [param] = productPda(merchant, sku, programId);
+  const base = { param, fallback, merchant, account: { merchant, sku }, loading: false, programId };
 
   it("uses the param once it decodes as a Product of this merchant", () => {
     expect(resolveShopProduct(base)).toBe("param");
@@ -35,7 +38,12 @@ describe("resolveShopProduct", () => {
     expect(resolveShopProduct({ ...base, param: null })).toBe("default");
     expect(resolveShopProduct({ ...base, param: fallback })).toBe("default");
     expect(resolveShopProduct({ ...base, account: null })).toBe("default");
-    expect(resolveShopProduct({ ...base, account: { merchant: key() } })).toBe("default");
+    expect(resolveShopProduct({ ...base, account: { merchant: key(), sku } })).toBe("default");
+  });
+
+  it("rejects a look-alike account whose address is not the program's PDA for its SKU", () => {
+    expect(resolveShopProduct({ ...base, param: key() })).toBe("default");
+    expect(resolveShopProduct({ ...base, account: { merchant, sku: Array.from(skuBytes("OTHER")) } })).toBe("default");
     expect(resolveShopProduct({ ...base, merchant: null })).toBe("default");
   });
 });
