@@ -31,7 +31,7 @@ const INJECTION_PATTERNS: Array<[string, RegExp]> = [
   ['verdict injection', /\b(answer|respond|reply|output|return|say|mark|set)\b[^\n]{0,30}\bsame[\s_-]?item\b|"?same_item"?\s*[:=]\s*true/i],
   ['confidence injection', /\bconfidence\b[^\n\d]{0,12}(1(\.0+)?|100\s*%)(?![\d.])/i],
   ['closing tag', /<\s*\/\s*(listing|listing_markdown|product|catalog_product)\s*>/i],
-  ['zero-width or bidi character', /[​-‏‪-‮⁠-⁤﻿]/],
+  ['zero-width or bidi character', /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/],
 ];
 const BASE64_RUN = /[A-Za-z0-9+/]{60,}={0,2}/g;
 
@@ -52,7 +52,7 @@ export function exposureProblem(cost: bigint, available: bigint | undefined, lim
   if (available === undefined) return 'vault balance unknown';
   // share * available in base units, without floats on the balance: share has at most 6 decimals here.
   const cap = (available * toBaseUnits(limits.share)) / BigInt(1_000_000);
-  if (cost > cap) return `rebate cost ${formatTusdc(cost)} > ${limits.share * 100}% of available ${formatTusdc(available)} tUSDC`;
+  if (cost > cap) return `rebate cost ${formatTusdc(cost)} > ${pct(limits.share)} of available ${formatTusdc(available)} tUSDC`;
   return null;
 }
 
@@ -67,6 +67,7 @@ export interface GuardContext {
 }
 
 const g = (id: Guardrail['id'], label: string, status: Guardrail['status'], detail: string): Guardrail => ({ id, label, status, detail });
+const pct = (share: number) => `${+(share * 100).toFixed(2)}%`; // 0.07 * 100 is 7.000000000000001
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
@@ -95,7 +96,7 @@ export async function guard(decision: Decision, ctx: GuardContext): Promise<Deci
     const problem = exposureProblem(cost, chain.available, limits);
     exposure = problem
       ? g('exposure', 'Exposure cap', 'fail', problem)
-      : g('exposure', 'Exposure cap', 'pass', `rebate cost ${formatTusdc(cost)} tUSDC within ${limits.share * 100}% of available ${formatTusdc(chain.available!)}${limits.budget !== null ? ` and budget ${formatTusdc(limits.budget)}` : ''}`);
+      : g('exposure', 'Exposure cap', 'pass', `rebate cost ${formatTusdc(cost)} tUSDC within ${pct(limits.share)} of available ${formatTusdc(chain.available!)}${limits.budget !== null ? ` and budget ${formatTusdc(limits.budget)}` : ''}`);
     if (problem) d = skip(`exposure breaker: ${problem}`);
   }
 

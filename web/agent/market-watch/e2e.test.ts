@@ -126,7 +126,7 @@ describe.skipIf(!process.env.AXIOS_E2E)('localnet e2e', () => {
       { sku: 'CAMKIT-01', url: '/mock/rival', kind: 'competitor' },
       { sku: 'CAMKIT-01', url: '/mock/rival?listing=body-only', kind: 'competitor' },
     ];
-    const res = await runTick({ entries, matcher: stubMatcher });
+    const res = await runTick({ entries, matcher: stubMatcher, secondMatcher: stubMatcher });
     expect(res.ok, res.error).toBe(true);
     const [attested, store, rival, bodyOnly] = res.runs;
 
