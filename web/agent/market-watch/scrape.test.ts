@@ -98,6 +98,23 @@ describe('scrape: Firecrawl mode', () => {
     fetchStub.mockResolvedValueOnce(reply(200, { success: true, data: { markdown: '', json: { title: 'x', price: null } } }));
     await expect(scrape(entry('/mock/rival'), { fetch: fetchStub })).rejects.toThrow(/price/);
   });
+
+  it('retries a 5xx once, and does not retry a 4xx', async () => {
+    const ok = reply(200, { success: true, data: { markdown: '', json: { title: 'x', price: 9 } } });
+    fetchStub.mockResolvedValueOnce(reply(502, {})).mockResolvedValueOnce(ok);
+    expect((await scrape(entry('/mock/rival'), { fetch: fetchStub, retryDelayMs: 0 })).extracted.price).toBe(9);
+    expect(fetchStub).toHaveBeenCalledTimes(2);
+
+    fetchStub.mockReset();
+    fetchStub.mockResolvedValueOnce(reply(502, {})).mockResolvedValueOnce(reply(503, {}));
+    await expect(scrape(entry('/mock/rival'), { fetch: fetchStub, retryDelayMs: 0 })).rejects.toThrow(/503/);
+    expect(fetchStub).toHaveBeenCalledTimes(2);
+
+    fetchStub.mockReset();
+    fetchStub.mockResolvedValueOnce(reply(402, { success: false, error: 'Payment required' }));
+    await expect(scrape(entry('/mock/rival'), { fetch: fetchStub, retryDelayMs: 0 })).rejects.toThrow(/402/);
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('watchlist and site URL', () => {

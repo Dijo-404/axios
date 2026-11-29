@@ -17,7 +17,10 @@ export function resolveUrl(url: string): string {
 }
 
 /** Scrape one watchlist entry. Throws on any failure, so the caller logs the entry as a skip. */
-export async function scrape(entry: WatchEntry, opts: { fetch?: typeof fetch } = {}): Promise<ScrapeResult> {
+export async function scrape(
+  entry: WatchEntry,
+  opts: { fetch?: typeof fetch; retryDelayMs?: number } = {},
+): Promise<ScrapeResult> {
   const url = resolveUrl(entry.url);
   const { hostname, pathname } = new URL(url);
   const key = process.env.FIRECRAWL_API_KEY;
@@ -30,12 +33,19 @@ export async function scrape(entry: WatchEntry, opts: { fetch?: typeof fetch } =
     return ScrapeResult.parse({ url, fetchedAt: new Date().toISOString(), markdown: mock.markdown, extracted: mock.listing, source: 'mock' });
   }
 
-  const res = await (opts.fetch ?? fetch)(FIRECRAWL_SCRAPE_URL, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    // maxAge 0: Firecrawl caches for 2 days by default, which would hide price changes.
-    body: JSON.stringify({ url, formats: ['markdown', { type: 'json', schema: LISTING_JSON_SCHEMA }], maxAge: 0 }),
-  });
+  const call = () =>
+    (opts.fetch ?? fetch)(FIRECRAWL_SCRAPE_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      // maxAge 0: Firecrawl caches for 2 days by default, which would hide price changes.
+      body: JSON.stringify({ url, formats: ['markdown', { type: 'json', schema: LISTING_JSON_SCHEMA }], maxAge: 0 }),
+    });
+  let res = await call();
+  // One retry on a 5xx: a transient Firecrawl 502 on 29 Nov skipped a listing for a whole tick.
+  if (res.status >= 500) {
+    await new Promise((r) => setTimeout(r, opts.retryDelayMs ?? 1500));
+    res = await call();
+  }
   const body = await res.json().catch(() => null);
   if (!res.ok || !body?.success) throw new Error(`Firecrawl scrape failed (${res.status}): ${body?.error ?? 'no error message'}`);
 
