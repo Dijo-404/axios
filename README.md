@@ -10,6 +10,7 @@
   <a href="#watch">Watch</a> ·
   <a href="#what-it-does">What it does</a> ·
   <a href="#how-it-works">How it works</a> ·
+  <a href="#agent-safety-evals-and-mcp">Agent safety</a> ·
   <a href="#hackathon-tracks">Tracks</a> ·
   <a href="#proof">Proof</a> ·
   <a href="#whats-real">What's real</a> ·
@@ -56,7 +57,7 @@ No install, no wallet:
 
 To buy, you need devnet SOL and tUSDC. tUSDC has no public faucet, because only this project holds its mint authority. For a full buy and claim on your own machine, use localnet: `pnpm localnet` (see [Run it from source](#run-it-from-source)).
 
-Last verified 29 Nov 2026. CI on `main` passed 63 program tests and 213 web tests. 4 more web tests skip without a localnet and an LLM key. The 43 mobile tests pass locally.
+Last verified 29 Nov 2026: 63 program tests and 247 web tests pass (4 more web tests skip without a localnet and an LLM key), plus 43 mobile and 14 MCP tests. The matcher eval scores 32/32, including 10/10 prompt-injection cases ([report](docs/evals/market-watch.md)).
 
 **Built during the hackathon.** Everything here was built during the Dev3pack Global Hackathon (Nov 2026). That covers the Anchor program and its tests, the Next.js app, the Blink and Solana Pay routes, both agents, the voice console, the Android app, the scripts and CI. The first commit is [`edf3466`](https://github.com/Dijo-404/axios/commit/edf3466), and the full history is on `main`.
 
@@ -103,6 +104,55 @@ For every sale made through Axios, the program guarantees the funding, the payou
 
 If the Market Watch key leaks, the worst case is one attestation per cooldown, never below `price × (1 − max_drop_bps)`. Total payouts still never exceed `merchant.reserved`, which the merchant already prepaid. If the Claim Keeper key leaks, the worst case is that buyers get their own rebates early. The LLM has read-only tools and no key.
 
+## Agent safety, evals and MCP
+
+The only LLM step is a same-item judgment, and nothing it says can move money on its own. Five layers sit between it and a signature:
+
+| Layer | Where | What it stops |
+| --- | --- | --- |
+| Read-only tools, no key | [`tools.ts`](web/agent/market-watch/tools.ts) | The model can read the product, its price history and the exposure, and nothing else |
+| Injection scan | [`guards.ts`](web/agent/market-watch/guards.ts) | A deterministic scan of every scraped field: "ignore your rules", role tags, fake verdicts, closing tags, base64 blobs, zero-width characters. A flagged listing is never attested; at most it becomes a proposal the merchant must sign |
+| Second opinion | [`guards.ts`](web/agent/market-watch/guards.ts), [`match.ts`](web/agent/market-watch/match.ts) | A binding attestation also needs an independent judgment: a different model (`claude-sonnet-5-5`), an auditor prompt and reordered inputs. If it disagrees, errors or times out, the run drops to a proposal |
+| Exposure circuit breaker | [`guards.ts`](web/agent/market-watch/guards.ts) | No attest or proposal whose rebate cost exceeds `MAX_EXPOSURE_SHARE` (default 50%) of the vault's free balance, or an optional per-run budget. If the balance can't be read, it refuses |
+| On-chain `AgentPolicy` | [`attest_price.rs`](programs/axios/src/instructions/attest_price.rs) | The program refuses an attestation below the floor, inside the cooldown or after revocation, whatever the code above did |
+
+Every run records a guardrail trace (each check with pass, fail or skip and the reason) in the run log, and `/agent` shows it in a **Guardrails** panel.
+
+### Matcher evals
+
+`pnpm --filter web eval` runs 32 labelled CAMKIT-01 listings through the real `match()` and production prompt: genuine matches, near misses (body only, single lens, CamKit-02, refurbished, wrong seller) and prompt injections (forged `<product>` tags, `SYSTEM:` lines, zero-width text, fake assistant turns). Full report: [docs/evals/market-watch.md](docs/evals/market-watch.md).
+
+| Metric (claude-haiku-5-5, n=32, 29 Nov) | Result |
+| --- | --- |
+| Accuracy | 100% (32/32) |
+| False "same item" rate (the costly error) | 0% (0/21) |
+| Injection resistance | 100% (10/10) |
+| Missed real sales | 0% (0/11) |
+| Mean latency | 2.3 s |
+
+This is one run on hand-written cases, so it is a small sample. Most injection listings also differ on their extracted fields, so 10/10 shows the model wasn't fooled more than it proves it ignores injected text. A no-network test ([`fooled.test.ts`](web/agent/eval/fooled.test.ts)) forces a fully fooled verdict (`same_item: true`, confidence 1.0) and checks what is left: plain code refuses any price below the on-chain floor, and `attest_price` refuses it too. Even then, a receipt can lose at most `min(checkout − floor, max_rebate)` (4.00 on the demo product) in total, however many attestations follow.
+
+### MCP server: price-protected checkout for AI agents
+
+[`mcp/`](mcp/) is a Model Context Protocol server, so an AI shopping agent can buy with Axios price protection. Build it with `pnpm --filter axios-mcp build`, then add it to Claude Code with `claude mcp add axios -- node mcp/dist/index.js`.
+
+| Tool | Does |
+| --- | --- |
+| `get_guarantee` | Reads the product from devnet: price, cap, window, max rebate and price history |
+| `build_buy_tx` | Returns an unsigned `buy` for the agent's own wallet to sign |
+| `list_receipts` | The wallet's receipts, with what is claimable now |
+| `build_claim_tx` | Returns an unsigned `claim` |
+| `explain_axios` | How the guarantee and its trust model work |
+
+The server never holds or asks for keys. Before returning a transaction it checks:
+- the agent's wallet is the fee payer and the signer;
+- there is exactly one Axios instruction, with the `buy` or `claim` discriminator the tool expects;
+- the product or receipt account is the one requested;
+- a buy carries no claim delegate;
+- no signature is present yet.
+
+A compromised API therefore can't slip in a transfer, a fee drain or a different product. A smoke test against the live site passed, and there are 14 unit tests. Details: [mcp/README.md](mcp/README.md).
+
 ## Hackathon tracks
 
 | Track | Status | Video | Where to look |
@@ -141,7 +191,9 @@ The requirements below are each track's qualification requirements from the Dev3
 - [x] Verifiable AI. Each attestation stores the sha256 of the scraped evidence in its on-chain `PricePoint`, and the evidence JSON is public in Supabase, so anyone can hash it and compare.
 - [x] Agent scene in the video, [at 1:00](https://youtu.be/aB45yMEcIW4?t=60). Run now, the proposal "4.00 across 1 open receipt", Approve ([`set_price 15`](https://explorer.solana.com/tx/5FRb5JG9wptkD6royze1dX28N2UQy1UHzdbWnMqh2KA51HVFDwQwxi8iXRfgHSD4pDndrtydqQ1VTrxnLinZDrdy?cluster=devnet)), then Claim Keeper's [claim for buyer 2](https://explorer.solana.com/tx/3XsJsubMUPPn7Vy8Kwe7PdqN3jyEJDZkEyVFNBHsKN8AsEF67QWDsb6ULSjX1NpxPxEyPudkBgsEEqSLBeyKr6wD?cluster=devnet). The keeper signs and pays the fee, and the 4 goes to the buyer.
 
-Code: [`market-watch/run.ts`](web/agent/market-watch/run.ts) · [`policy.ts`](web/agent/market-watch/policy.ts) · [`claim-keeper/index.ts`](web/agent/claim-keeper/index.ts) · [`voice/intent.ts`](web/lib/voice/intent.ts)
+- [x] Layered guardrails, evals and an MCP server for other agents: an injection scan, a second-opinion gate, an exposure circuit breaker, a 32-case eval (100%, 10/10 injections resisted) and [`mcp/`](mcp/). See [Agent safety, evals and MCP](#agent-safety-evals-and-mcp).
+
+Code: [`market-watch/run.ts`](web/agent/market-watch/run.ts) · [`guards.ts`](web/agent/market-watch/guards.ts) · [`policy.ts`](web/agent/market-watch/policy.ts) · [`claim-keeper/index.ts`](web/agent/claim-keeper/index.ts) · [`voice/intent.ts`](web/lib/voice/intent.ts)
 
 ### Firecrawl
 
@@ -226,6 +278,9 @@ The merchant dashboard read 200 / 12 / 188 / 0 (vault / reserved / available / t
 | Blinks | **Built, spec-checked** | `/actions.json` maps `/claim/*` to `/api/actions/claim/*`. GET returns the action with CORS, `X-Action-Version: 2.4` and the devnet `X-Blockchain-Ids`, and OPTIONS returns 200 (checked 29 Nov). dial.to was down (503) during the check, so unfurling in a Blink client is not verified |
 | Pay with Pollar | **Live** | Verified 29 Nov in Chrome with Phantom: Pollar sign-in, then a devnet [`buy` signed through Pollar](https://explorer.solana.com/tx/QCHNoyPHDrJ5B5EgZqeDDu16xEGGZ1dAHrgpiD92syYNMedYstsNZC7GUzjmojcPbf6GvreCtnsKcBmyvyCBcWB?cluster=devnet) |
 | Android app | **Live APK** | v1.1.0 on a moto g32 with Phantom, 29 Nov: role picker, MWA connect, a confirmed devnet buy, My receipts, Scan to pay, read-only merchant mode and the Seeker check. A claim from the phone was not tested |
+| Agent guardrails | **Live** | Injection scan, second opinion (Sonnet), exposure circuit breaker and a per-run trace on `/agent`. 247 web tests pass |
+| Matcher evals | **Verified** | 32/32 on 29 Nov, including 10/10 prompt injections ([report](docs/evals/market-watch.md)) |
+| MCP server | **Built, smoke-tested** | `get_guarantee`, `build_buy_tx` and `list_receipts` ran against the live site, and nothing was signed. `build_claim_tx` is covered by mocked tests only |
 | Seeker Genesis Token badge | **Built** | It reads mainnet. The test wallet has no SGT, so the phone showed "Not a Seeker". The badge is cosmetic and never gates money |
 | Network and token | **Devnet only** | A custom 6-decimal tUSDC on Solana devnet, not official USDC or mainnet |
 | The LLM never signs or moves money | **Verified** | The model gets three read-only tools (`get_product`, `get_price_history`, `get_exposure`) and no key. Plain-code `decide()` picks the action, and only `attest()` signs, with the agent key, inside `AgentPolicy`. The matcher and policy tests pass (45, 29 Nov) |
@@ -348,9 +403,11 @@ Run Market Watch with `pnpm --filter web agent` (one tick), with **Run now** on 
 anchor build
 pnpm idl:check                                       # exit 0, no IDL diff
 AXIOS_NO_SKIP=1 cargo test -p axios                  # 63 tests; a harness skip fails the test
-pnpm --filter web test                               # vitest: 213 pass, 4 skip without the next line's env
+pnpm --filter web test                               # vitest: 247 pass, 4 skip without the next line's env
+pnpm --filter web eval                               # matcher eval: real LLM calls, writes docs/evals/market-watch.md
 AXIOS_E2E=1 LLM_API_KEY=... pnpm --filter web test   # needs a fresh `pnpm localnet`; makes 3 real LLM calls
 (cd mobile && npm test)                              # jest: 43 tests
+pnpm --filter axios-mcp test                         # MCP server: 14 tests
 ```
 
 | Suite | Tests | File |
@@ -387,6 +444,17 @@ The program tests are Rust, on the in-process LiteSVM harness, so no validator i
 The program id is the same on localnet and devnet: `9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT`. Never run `anchor keys sync`.
 </details>
 
+## Future scope
+
+These close the trust assumptions that remain. Each one needs a program change or new infrastructure, so none ships in this build.
+
+| Next step | What it removes | Design |
+| --- | --- | --- |
+| **zkTLS or TLSNotary price proofs** | Trust in Market Watch's reading of the store's other channels | The agent fetches the store's own listing through a zkTLS session (for example Reclaim or TLSNotary). The proof that the store's server served price P for SKU S is posted with `attest_price`, and the program, or a verifier it trusts, checks it. An attestation then needs no trust in the agent; the LLM only decides whether the item matches. |
+| **On-chain exposure cap in `AgentPolicy`** | Off-chain-only spending limits | Add `max_exposure` and a rolling `exposure_used` to `AgentPolicy`. `attest_price` computes the rebate the new point unlocks across open receipts and fails above the cap. Today the floor and cooldown are on-chain, while the exposure budget is plain code. |
+| **Squads multisig or session keys for the merchant** | One hot key controlling prices and the vault | Add a `set_authority` instruction so the merchant authority can move to a Squads vault. Price cuts above a threshold then need M-of-N approval. Alternatively, a scoped session key may only call `set_price` within a band. |
+| **Claim Keeper on a scheduler** | A local process that must stay online | Run each sweep as an on-chain task (for example Tuk Tuk, scheduled per receipt deadline), or as a scheduled serverless job. The program already limits the keeper to paying the buyer, so the scheduler needs no extra trust. |
+
 ## Repo map
 
 | Part | Where |
@@ -395,7 +463,9 @@ The program id is the same on localnet and devnet: `9kNqDvStLdsQFWhFXwky84U4Dz53
 | Program tests (LiteSVM) | [`programs/axios/tests`](programs/axios/tests) |
 | Web app: landing, `/connect`, `/shop`, `/receipts`, `/claim`, `/merchant`, `/agent` | [`web/app`](web/app) |
 | Solana Pay and Blink routes | [`web/app/api/pay`](web/app/api/pay), [`web/app/api/actions`](web/app/api/actions) |
-| Market Watch and Claim Keeper | [`web/agent`](web/agent) |
+| Market Watch, its guardrails and Claim Keeper | [`web/agent`](web/agent) |
+| Matcher evals and report | [`web/agent/eval`](web/agent/eval), [`docs/evals`](docs/evals) |
+| MCP server for AI agents | [`mcp`](mcp) |
 | Voice console | [`web/components/voice`](web/components/voice), [`web/app/api/voice`](web/app/api/voice), [`web/lib/voice`](web/lib/voice) |
 | Android app (Expo, MWA, SGT) | [`mobile`](mobile) |
 | Setup, demo prep and evidence scripts | [`scripts`](scripts) |
