@@ -23,7 +23,7 @@
   <a href="https://axios-xi-seven.vercel.app/shop">shop</a> ·
   <a href="https://axios-xi-seven.vercel.app/merchant">merchant dashboard</a> ·
   <a href="https://axios-xi-seven.vercel.app/agent">Market Watch</a> ·
-  <a href="https://github.com/Dijo-404/axios/releases/tag/seeker-v1.2.1">Android APK</a> ·
+  <a href="https://github.com/Dijo-404/axios/releases/tag/seeker-v1.2.2">Android APK</a> ·
   <a href="https://explorer.solana.com/address/9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT?cluster=devnet">program on Explorer</a>
 </p>
 
@@ -128,7 +128,7 @@ The merchant authority can stay cold. A new merchant can even use a Squads vault
 - a maximum number of uses;
 - an expiry.
 
-A session key can only lower the price, and the authority can revoke it at any time. A session cut writes the same `PricePoint` as `set_price`, so buyers' rebates and claims work the same way. The Android app v1.2.1 can act as a session key: a merchant who granted the phone's wallet a session cuts the price from the phone through Mobile Wallet Adapter. Code: [`set_price_session.rs`](programs/axios/src/instructions/set_price_session.rs) · [`SessionKeys.tsx`](web/components/merchant/SessionKeys.tsx)
+A session key can only lower the price, and the authority can revoke it at any time. A session cut writes the same `PricePoint` as `set_price`, so buyers' rebates and claims work the same way. The Android app (v1.2.1 and later) can act as a session key: a merchant who granted the phone's wallet a session cuts the price from the phone through Mobile Wallet Adapter. Code: [`set_price_session.rs`](programs/axios/src/instructions/set_price_session.rs) · [`SessionKeys.tsx`](web/components/merchant/SessionKeys.tsx)
 
 ### Claim Keeper on a schedule
 
@@ -242,7 +242,7 @@ Code: [`tts.ts`](web/lib/voice/tts.ts) · [`speak/route.ts`](web/app/api/voice/s
 ### Solana Mobile Seeker
 
 - [x] An Android app with Mobile Wallet Adapter, scaffolded from the official `expo-web3js-minimal` template: [`mobile/`](mobile/).
-- [x] A signed APK: [`axios-seeker-v1.2.1.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.2.1/axios-seeker-v1.2.1.apk). It is signed with the app's own release key, which the site's [`assetlinks.json`](https://axios-xi-seven.vercel.app/.well-known/assetlinks.json) lists.
+- [x] A signed APK: [`axios-seeker-v1.2.2.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.2.2/axios-seeker-v1.2.2.apk). It is signed with the app's own release key, which the site's [`assetlinks.json`](https://axios-xi-seven.vercel.app/.well-known/assetlinks.json) lists.
 - [x] A phone clip of the wallet flow: [1:01 on a real phone](https://youtu.be/gdPdxr3ya6Y). It shows Connect, a confirmed devnet buy, the phone cutting the price as a merchant session key, and the claim paid out.
 - [x] Bonus, SKR and the Seeker Genesis Token. The wallet sheet checks for a Seeker Genesis Token with `@solana-mobile/skr-genesis-token`, plus the documented mint-authority check, and shows a Seeker badge and the SKR balance ([`lib/seeker.ts`](mobile/lib/seeker.ts)).
 
@@ -349,7 +349,7 @@ Every `/api/voice/*` call needs a session message signed by the merchant wallet.
 
 <p align="center"><img src="docs/media/readme/phone.gif" width="300" alt="Axios on Android: Buy, Phantom confirms, My receipts"></p>
 
-**Install.** Download [`axios-seeker.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.2.1/axios-seeker-v1.2.1.apk) (v1.1.0, [release page](https://github.com/Dijo-404/axios/releases/tag/seeker-v1.2.1)).
+**Install.** Download [`axios-seeker.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.2.2/axios-seeker-v1.2.2.apk) (v1.2.2, [release page](https://github.com/Dijo-404/axios/releases/tag/seeker-v1.2.2)).
 
 1. Switch your phone wallet (for example Phantom) to Solana devnet and give it devnet SOL. A purchase also needs tUSDC ([mobile/README.md](mobile/README.md#devnet-setup)).
 2. Open the APK on the phone and allow installs from that source, or run `adb install axios-seeker.apk`.
