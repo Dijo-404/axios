@@ -9,5 +9,8 @@ const isLocal = (u: string | undefined) => !!u && /^https?:\/\/(localhost|127\.0
  */
 export function serverRpcUrl(): string {
   const pub = process.env.NEXT_PUBLIC_RPC_URL;
-  return process.env.SERVER_RPC_URL || (isLocal(pub) ? pub! : clusterApiUrl("devnet"));
+  // Trim and strip quotes: a pasted value with a stray newline or quotes made every server route return 500.
+  const server = process.env.SERVER_RPC_URL?.trim().replace(/^["']|["']$/g, "");
+  if (server && /^https?:\/\//.test(server)) return server;
+  return isLocal(pub) ? pub! : clusterApiUrl("devnet");
 }
