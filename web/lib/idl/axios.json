@@ -115,6 +115,33 @@
         {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "agent_budget",
+          "docs": [
+            "Empty (never set) means no extra cap; otherwise enforce_budget checks owner and discriminator.",
+            "Last on purpose: the pre-budget program ignores a trailing account, so new clients work on both."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  100,
+                  103,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "policy"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -1018,6 +1045,120 @@
       ]
     },
     {
+      "name": "set_agent_budget",
+      "discriminator": [
+        77,
+        32,
+        192,
+        95,
+        145,
+        223,
+        32,
+        125
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "merchant"
+          ]
+        },
+        {
+          "name": "merchant",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant.authority",
+                "account": "Merchant"
+              }
+            ]
+          },
+          "relations": [
+            "policy"
+          ]
+        },
+        {
+          "name": "policy",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  103,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant"
+              },
+              {
+                "kind": "account",
+                "path": "policy.agent",
+                "account": "AgentPolicy"
+              }
+            ]
+          }
+        },
+        {
+          "name": "budget",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  100,
+                  103,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "policy"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "max_reserved",
+          "type": "u64"
+        },
+        {
+          "name": "max_attests_per_day",
+          "type": "u32"
+        }
+      ]
+    },
+    {
       "name": "set_claim_delegate",
       "discriminator": [
         227,
@@ -1401,6 +1542,19 @@
   ],
   "accounts": [
     {
+      "name": "AgentBudget",
+      "discriminator": [
+        235,
+        116,
+        220,
+        20,
+        119,
+        72,
+        229,
+        139
+      ]
+    },
+    {
       "name": "AgentPolicy",
       "discriminator": [
         148,
@@ -1467,6 +1621,19 @@
     }
   ],
   "events": [
+    {
+      "name": "AgentBudgetSet",
+      "discriminator": [
+        223,
+        166,
+        142,
+        92,
+        218,
+        134,
+        122,
+        202
+      ]
+    },
     {
       "name": "AgentGranted",
       "discriminator": [
@@ -1688,9 +1855,96 @@
       "code": 6017,
       "name": "MathOverflow",
       "msg": "Math overflow"
+    },
+    {
+      "code": 6018,
+      "name": "ExposureCapExceeded",
+      "msg": "Merchant reserved exceeds the agent's exposure cap"
+    },
+    {
+      "code": 6019,
+      "name": "DailyAttestLimit",
+      "msg": "Agent daily attestation limit reached"
     }
   ],
   "types": [
+    {
+      "name": "AgentBudget",
+      "docs": [
+        "Seeds `[\"budget\", agent_policy]`, 65 bytes. Optional exposure cap on one agent, set by the merchant.",
+        "A separate account so the live AgentPolicy layout stays unchanged."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "policy",
+            "type": "pubkey"
+          },
+          {
+            "name": "max_reserved",
+            "docs": [
+              "tUSDC base units: the agent may attest only while merchant.reserved <= max_reserved."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "max_attests_per_day",
+            "docs": [
+              "0 = unlimited."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "day_start",
+            "docs": [
+              "Start of the current UTC day window."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "attests_today",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AgentBudgetSet",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "merchant",
+            "type": "pubkey"
+          },
+          {
+            "name": "policy",
+            "type": "pubkey"
+          },
+          {
+            "name": "budget",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "max_reserved",
+            "type": "u64"
+          },
+          {
+            "name": "max_attests_per_day",
+            "type": "u32"
+          }
+        ]
+      }
+    },
     {
       "name": "AgentGranted",
       "type": {
@@ -2382,6 +2636,11 @@
       "name": "BPS_DENOM",
       "type": "u64",
       "value": "10000"
+    },
+    {
+      "name": "BUDGET_SEED",
+      "type": "bytes",
+      "value": "[98, 117, 100, 103, 101, 116]"
     },
     {
       "name": "MAX_CAP_BPS",

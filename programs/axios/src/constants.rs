@@ -12,6 +12,8 @@ pub const POINT_SEED: &[u8] = b"point";
 pub const RECEIPT_SEED: &[u8] = b"receipt";
 #[constant]
 pub const AGENT_SEED: &[u8] = b"agent";
+#[constant]
+pub const BUDGET_SEED: &[u8] = b"budget";
 
 #[constant]
 pub const BPS_DENOM: u64 = 10_000;

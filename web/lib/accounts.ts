@@ -9,6 +9,7 @@ type Accounts = IdlAccounts<Axios>;
 export type Merchant = Accounts["merchant"];
 export type Product = Accounts["product"];
 export type AgentPolicy = Accounts["agentPolicy"];
+export type AgentBudget = Accounts["agentBudget"];
 export type Receipt = Accounts["receipt"];
 export type PricePoint = Accounts["pricePoint"];
 

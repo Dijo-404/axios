@@ -4,7 +4,7 @@ import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-tok
 import { Keypair, PublicKey, SystemProgram, Transaction, type Connection } from "@solana/web3.js";
 import idl from "./idl/axios.json";
 import type { Axios } from "./idl/axios";
-import { agentPolicyPda, merchantPda, pricePointPda, productPda, receiptPda, vaultPda } from "./pda";
+import { agentBudgetPda, agentPolicyPda, merchantPda, pricePointPda, productPda, receiptPda, vaultPda } from "./pda";
 import {
   buildAttestPrice,
   buildBuy,
@@ -12,6 +12,7 @@ import {
   buildCloseReceipt,
   buildExpire,
   buildFundVault,
+  buildSetAgentBudget,
   buildSetClaimDelegate,
   buildSetPrice,
   buildSetTerms,
@@ -162,7 +163,15 @@ describe("tx builders", () => {
     const r = await check(buildAttestPrice({ program, agent, product, observed: 17_000_000, evidence }), agent);
     expect(r).toMatchObject({ name: "attestPrice", args: { observed: "17000000", evidence: Array(32).fill(7) } });
     expect(r.keys).toEqual(
-      b58(agent, merchant, product, agentPolicyPda(merchant, agent, pid)[0], pricePointPda(product, POINT_COUNT, pid)[0], SystemProgram.programId),
+      b58(
+        agent,
+        merchant,
+        product,
+        agentPolicyPda(merchant, agent, pid)[0],
+        pricePointPda(product, POINT_COUNT, pid)[0],
+        SystemProgram.programId,
+        agentBudgetPda(agentPolicyPda(merchant, agent, pid)[0], pid)[0],
+      ),
     );
   });
 
@@ -176,6 +185,19 @@ describe("tx builders", () => {
       name: "updateAgent",
       args: { maxDropBps: 1500, cooldownSecs: "60", active: false },
       keys: b58(authority, merchant, agentPolicyPda(merchant, agent, pid)[0]),
+    });
+  });
+
+  it("buildSetAgentBudget derives the budget PDA from the policy", async () => {
+    const r = await check(
+      buildSetAgentBudget({ program, authority, merchant, agent, maxReserved: 50_000_000, maxAttestsPerDay: 24 }),
+      authority,
+    );
+    const [policy] = agentPolicyPda(merchant, agent, pid);
+    expect(r).toMatchObject({
+      name: "setAgentBudget",
+      args: { maxReserved: "50000000", maxAttestsPerDay: 24 },
+      keys: b58(authority, merchant, policy, agentBudgetPda(policy, pid)[0], SystemProgram.programId),
     });
   });
 

@@ -46,6 +46,14 @@ pub mod axios {
         instructions::update_agent::handler(ctx, max_drop_bps, cooldown_secs, active)
     }
 
+    pub fn set_agent_budget(
+        ctx: Context<SetAgentBudget>,
+        max_reserved: u64,
+        max_attests_per_day: u32,
+    ) -> Result<()> {
+        instructions::set_agent_budget::handler(ctx, max_reserved, max_attests_per_day)
+    }
+
     pub fn list_product(
         ctx: Context<ListProduct>,
         sku: [u8; 16],
