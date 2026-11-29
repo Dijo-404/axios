@@ -1,5 +1,6 @@
 packages:
   - web
+  - mcp
 allowBuilds:
   bigint-buffer: false
   bufferutil: false
