@@ -3,7 +3,7 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    constants::*, errors::AxiosError, instructions::set_price::record_store_price, math, state::*,
+    constants::*, errors::AxiosError, instructions::set_price::record_store_price, state::*,
 };
 
 #[derive(Accounts)]
@@ -83,9 +83,13 @@ pub fn set_price_handler(ctx: Context<SetPriceSession>, new_price: u64) -> Resul
         AxiosError::SessionExpired
     );
     require!(new_price >= session.min_price, AxiosError::SessionBelowFloor);
-    // Same integer math as the agent floor: price * (10_000 - bps) / 10_000, rounded down.
-    let floor = math::attest_floor(ctx.accounts.product.price, session.max_cut_bps)?;
-    require!(new_price >= floor, AxiosError::SessionBelowFloor);
+    // Exact band check, new * 10_000 >= price * (10_000 - bps): no rounding lets a cut exceed the
+    // band (attest_floor rounds the floor down). u64 * 10_000 cannot overflow u128.
+    let keep = u128::from(BPS_DENOM - u64::from(session.max_cut_bps));
+    require!(
+        u128::from(new_price) * u128::from(BPS_DENOM) >= u128::from(ctx.accounts.product.price) * keep,
+        AxiosError::SessionBelowFloor
+    );
     session.uses = session.uses.checked_add(1).ok_or(AxiosError::MathOverflow)?;
 
     record_store_price(

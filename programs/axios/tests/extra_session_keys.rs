@@ -219,3 +219,45 @@ fn session_cut_pays_same_rebate_as_set_price() {
     assert_eq!(direct, session);
     assert_eq!(direct.3, tusdc(3));
 }
+
+#[test]
+fn band_rounds_toward_the_merchant() {
+    // 101 base units, 1% band: the exact floor is 99.99, so 99 (a 1.98% cut) is refused.
+    let s = scenario(DEMO);
+    let key = hot_key(&s);
+    ok(ix::set_price(&s, SetPriceArgs::new(101)));
+    grant(&s, &key.pubkey(), 100, 1);
+    expect_err(session_set(&s, &key, 99), &[AxiosError::SessionBelowFloor.into()]);
+    ok(session_set(&s, &key, 100));
+}
+
+#[test]
+fn foreign_product_refused() {
+    let s = scenario(DEMO);
+    let key = hot_key(&s);
+    grant(&s, &key.pubkey(), 2000, tusdc(1));
+    let m_b = new_merchant(&s, 30, 0);
+    let Listed { product: product_b, .. } = ok(ix::list_product(
+        &s,
+        ListProductArgs {
+            authority: Some(&m_b.authority),
+            merchant: Some(m_b.merchant),
+            ..ListProductArgs::new("CAMKIT-02", tusdc(20), 2000, 600)
+        },
+    ));
+    let set = |merchant: Pubkey, product: Pubkey| {
+        let accts = accounts::SetPriceSession {
+            session_key: key.pubkey(),
+            merchant,
+            session: session_pda(&s.merchant, &key.pubkey()),
+            product,
+            point: price_point_pda(&product, 1),
+            system_program: system_program::ID,
+        };
+        send(&s, &[ixn(instruction::SetPriceSession { new_price: tusdc(19) }, accts)], &[&key])
+    };
+    // A's session against B's product, under either merchant.
+    expect_err(set(s.merchant, product_b), &[ErrorCode::ConstraintHasOne.into()]);
+    expect_err(set(m_b.merchant, product_b), &[ErrorCode::ConstraintSeeds.into()]);
+    assert_eq!(fetch::<Product>(&s, &product_b).price, tusdc(20));
+}
