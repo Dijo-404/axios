@@ -7,6 +7,8 @@ import bs58 from 'bs58';
 import nacl from 'tweetnacl';
 import {
   fetchAgentPolicy,
+  fetchMerchant,
+  fetchVaultAmount,
   fetchPricePoints,
   fetchProduct,
   fetchReceiptsByProduct,
@@ -19,17 +21,20 @@ import { getReadonlyProgram } from '../../lib/program';
 import { rebateCost } from '../../lib/rebate';
 import { evidenceBaseUrl, logRun, putEvidence } from '../log';
 import { PRODUCT_SPECS } from '../mock-listings';
-import { Watchlist, type AgentRun, type Match, type MatchTools, type RunsResponse, type ScrapeResult, type WatchEntry } from '../types';
+import { Watchlist, type AgentRun, type Decision, type Match, type MatchTools, type RunsResponse, type ScrapeResult, type WatchEntry } from '../types';
 import watchlist from '../watchlist.json';
 import { attest, loadAgentKeypair } from './actions';
 import { evidenceOf, snapshotOf } from './evidence';
-import { match } from './match';
+import { guard, exposureLimits, trace, type ExposureLimits } from './guards';
+import { match, type MatchInput } from './match';
 import { decide, type ChainView } from './policy';
 import { resolveUrl, scrape } from './scrape';
 
 export interface TickDeps {
   entries: WatchEntry[];
   matcher: typeof match;
+  /** The independent second judgment, run only on the attest path. Default: match() with variant 'second' (LLM_SECOND_MODEL). */
+  secondMatcher: typeof match;
   now: () => bigint;
 }
 
@@ -38,14 +43,16 @@ const RUN_NOW = /^axios-run-now:(\d{1,12})$/;
 const RUN_NOW_MAX_SKEW_SECS = 120;
 // Scrape + match must finish this far into the tick, leaving room under the routes' maxDuration = 60 for settle.
 const PREPARE_BUDGET_MS = 35_000;
+// The second opinion runs during settle: keep it short so an attest still lands under maxDuration.
+const SECOND_OPINION_BUDGET_MS = 15_000;
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Rejects once `deadline` (ms epoch) passes. shortcut: the late call is abandoned, not aborted, so its credits are still spent; pass an AbortSignal through opts.fetch if that matters. */
-function before<T>(work: Promise<T>, deadline: number, what: string): Promise<T> {
+function before<T>(work: Promise<T>, deadline: number, what: string, budgetMs = PREPARE_BUDGET_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what} timed out (${PREPARE_BUDGET_MS / 1000} s budget)`)), Math.max(0, deadline - Date.now()));
+    timer = setTimeout(() => reject(new Error(`${what} timed out (${budgetMs / 1000} s budget)`)), Math.max(0, deadline - Date.now()));
   });
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
@@ -93,11 +100,16 @@ function readTools(program: P, merchant: PublicKey, now: () => bigint): MatchToo
 }
 
 async function chainView(program: P, merchant: PublicKey, agent: Keypair | null, product: PublicKey, now: bigint): Promise<ChainView> {
-  const [prod, policy, points, receipts] = await Promise.all([
+  const [prod, policy, points, receipts, available] = await Promise.all([
     fetchProduct(program, product),
     agent ? fetchAgentPolicy(program, merchant, agent.publicKey) : null,
     fetchPricePoints(program, product),
     fetchReceiptsByProduct(program, product),
+    // Unknown balance stays undefined: the exposure breaker then refuses to act (fails closed).
+    Promise.all([fetchVaultAmount(program, merchant), fetchMerchant(program, merchant)]).then(
+      ([vault, m]) => (m ? vault - BigInt(m.reserved.toString()) : undefined),
+      () => undefined,
+    ),
   ]);
   if (!prod) throw new Error(`product ${product.toBase58()} is not listed`);
   return {
@@ -111,6 +123,7 @@ async function chainView(program: P, merchant: PublicKey, agent: Keypair | null,
     points: points.map((p) => toPointLike(p.account)),
     receipts: receipts.map((r) => toReceiptLike(r.account)),
     now,
+    available: available === undefined ? undefined : available < BigInt(0) ? BigInt(0) : available,
   };
 }
 
@@ -127,6 +140,8 @@ export async function runTick(deps: Partial<TickDeps> = {}): Promise<RunsRespons
     const entries = Watchlist.parse(deps.entries ?? watchlist);
     const matcher = deps.matcher ?? match;
     const now = deps.now ?? (() => BigInt(Math.floor(Date.now() / 1000)));
+    const secondMatcher = deps.secondMatcher ?? ((input, t) => match(input, t, { variant: 'second' }));
+    const limits = exposureLimits();
 
     const connection = new Connection(env('NEXT_PUBLIC_RPC_URL'), 'confirmed');
     const program = getReadonlyProgram(connection);
@@ -157,7 +172,7 @@ export async function runTick(deps: Partial<TickDeps> = {}): Promise<RunsRespons
     // the same PricePoint index, and the D17 guard must see the point the previous entry just created.
     const runs: AgentRun[] = [];
     for (const p of prepared) {
-      const row = await settle(p, program, merchant, agent, now);
+      const row = await settle(p, program, merchant, agent, now, { tools, limits, secondMatcher });
       runs.push((await logRun(row)) ?? row);
     }
     return { ok: true, runs, evidenceBaseUrl: evidenceBaseUrl() };
@@ -166,7 +181,16 @@ export async function runTick(deps: Partial<TickDeps> = {}): Promise<RunsRespons
   }
 }
 
-async function settle(p: Prepared, program: P, merchant: PublicKey, agent: Keypair | null, now: () => bigint): Promise<AgentRun> {
+interface GuardDeps { tools: MatchTools; limits: ExposureLimits; secondMatcher: typeof match }
+
+async function settle(
+  p: Prepared,
+  program: P,
+  merchant: PublicKey,
+  agent: Keypair | null,
+  now: () => bigint,
+  gd: GuardDeps,
+): Promise<AgentRun> {
   const product = p.product.toBase58();
   const base = {
     product,
@@ -175,6 +199,8 @@ async function settle(p: Prepared, program: P, merchant: PublicKey, agent: Keypa
     extracted: p.scrape?.extracted ?? null,
   };
   let evidence: ReturnType<typeof evidenceOf> | null = null;
+  let chain: ChainView | null = null;
+  let guarded: Decision | null = null;
   try {
     if (p.scrape) {
       // Uploaded before anything can fail, so every row with an evidence_hash has its file.
@@ -182,8 +208,17 @@ async function settle(p: Prepared, program: P, merchant: PublicKey, agent: Keypa
       await putEvidence(evidence.hex, evidence.json);
     }
     if (p.error !== undefined) throw p.error;
-    const chain = await chainView(program, merchant, agent, p.product, now());
-    const decision = decide(p.entry, p.scrape!.extracted, p.match ?? null, chain);
+    chain = await chainView(program, merchant, agent, p.product, now());
+    const input: MatchInput = { spec: PRODUCT_SPECS[p.entry.sku], scrape: p.scrape!, kind: p.entry.kind };
+    const decision = (guarded = await guard(decide(p.entry, p.scrape!.extracted, p.match ?? null, chain), {
+      entry: p.entry,
+      scrape: p.scrape,
+      match: p.match ?? null,
+      chain,
+      limits: gd.limits,
+      secondOpinion: () =>
+        before(gd.secondMatcher(input, gd.tools), Date.now() + SECOND_OPINION_BUDGET_MS, 'second opinion', SECOND_OPINION_BUDGET_MS),
+    }));
     let tx_sig: string | null = null;
     if (decision.action === 'attest') {
       // decide() attests only with a policy, which is only fetched when the key is loaded.
@@ -200,7 +235,13 @@ async function settle(p: Prepared, program: P, merchant: PublicKey, agent: Keypa
   } catch (e) {
     return {
       ...base,
-      decision: { action: 'skip', reasons: [`error: ${errMsg(e)}`], ...(p.match ? { match: p.match } : {}) },
+      decision: {
+        action: 'skip',
+        reasons: [`error: ${errMsg(e)}`],
+        ...(p.match ? { match: p.match } : {}),
+        // An attest that failed on send keeps the trace that let it through.
+        guardrails: guarded?.guardrails ?? trace({ entry: p.entry, scrape: p.scrape, match: p.match ?? null, chain }, null),
+      },
       action: 'skip',
       evidence_hash: evidence?.hex ?? null,
       tx_sig: null,

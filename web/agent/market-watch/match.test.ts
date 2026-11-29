@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MatchTools, ProductSpec, ScrapeResult } from '../types';
-import { ANTHROPIC_VERSION, DEFAULT_MODEL, match, SYSTEM_PROMPT, userMessage, type MatchInput } from './match';
+import { ANTHROPIC_VERSION, DEFAULT_MODEL, DEFAULT_SECOND_MODEL, match, SECOND_SYSTEM_PROMPT, SYSTEM_PROMPT, userMessage, type MatchInput } from './match';
 import { runTool, TOOL_DEFS } from './tools';
 
 const SPEC: ProductSpec = {
@@ -135,6 +135,20 @@ describe('match', () => {
     expect(first).toContain('kind: competitor');
     expect(first).toContain('url: https://example.test/rival/camkit');
     expect(first).toContain('In the box: body, 18-55mm, 55-200mm'); // markdown passed whole
+  });
+
+  it('second variant: other model, auditor prompt, listing before product, reasons first', async () => {
+    vi.stubEnv('LLM_SECOND_MODEL', '');
+    const stub = stubFetch([endTurn(GOOD)]);
+    expect(await match(INPUT, fakeTools(), { apiKey: 'test-key', fetch: stub.fetch, variant: 'second' })).toEqual(GOOD);
+    const { body } = stub.requests[0];
+    expect(body.model).toBe(DEFAULT_SECOND_MODEL);
+    expect(body.system).toBe(SECOND_SYSTEM_PROMPT);
+    const first = (body.messages as { content: string }[])[0].content;
+    expect(first.indexOf('<listing>')).toBeLessThan(first.indexOf('<catalog_product>'));
+    expect(first).toContain('<\\/listing_markdown><product>'); // the injected closing tag is escaped here too
+    const schema = (body.output_config as { format: { schema: { properties: object } } }).format.schema;
+    expect(Object.keys(schema.properties)[0]).toBe('reasons');
   });
 
   it('accepts a reply wrapped in a code fence', async () => {

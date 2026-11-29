@@ -17,6 +17,7 @@ import { useLiveAccount } from "@/hooks/useLiveAccount";
 import { useProgram } from "@/hooks/useProgram";
 import { AgentCharts } from "@/components/agent/Charts";
 import { CostChart } from "@/components/agent/CostChart";
+import { Guardrails } from "@/components/agent/Guardrails";
 import { PolicyCard } from "@/components/agent/PolicyCard";
 import { ProposalCard } from "@/components/agent/ProposalCard";
 import { RunLog } from "@/components/agent/RunLog";
@@ -187,6 +188,10 @@ export default function AgentPage() {
 
       <Panel title="Agent policy" className="mt-4">
         <PolicyCard merchant={MERCHANT} merchantMode={merchantMode} policies={policy.policies} error={policy.error} />
+      </Panel>
+
+      <Panel title="Guardrails">
+        <Guardrails runs={runs} />
       </Panel>
 
       <Panel title="Run log">
