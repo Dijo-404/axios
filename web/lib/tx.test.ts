@@ -4,7 +4,7 @@ import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-tok
 import { Keypair, PublicKey, SystemProgram, Transaction, type Connection } from "@solana/web3.js";
 import idl from "./idl/axios.json";
 import type { Axios } from "./idl/axios";
-import { agentPolicyPda, merchantPda, pricePointPda, productPda, receiptPda, sessionPda, vaultPda } from "./pda";
+import { agentBudgetPda, agentPolicyPda, merchantPda, pricePointPda, productPda, receiptPda, sessionPda, vaultPda } from "./pda";
 import {
   buildAttestPrice,
   buildBuy,
@@ -14,6 +14,7 @@ import {
   buildFundVault,
   buildGrantSession,
   buildRevokeSession,
+  buildSetAgentBudget,
   buildSetClaimDelegate,
   buildSetPrice,
   buildSetPriceSession,
@@ -165,7 +166,15 @@ describe("tx builders", () => {
     const r = await check(buildAttestPrice({ program, agent, product, observed: 17_000_000, evidence }), agent);
     expect(r).toMatchObject({ name: "attestPrice", args: { observed: "17000000", evidence: Array(32).fill(7) } });
     expect(r.keys).toEqual(
-      b58(agent, merchant, product, agentPolicyPda(merchant, agent, pid)[0], pricePointPda(product, POINT_COUNT, pid)[0], SystemProgram.programId),
+      b58(
+        agent,
+        merchant,
+        product,
+        agentPolicyPda(merchant, agent, pid)[0],
+        pricePointPda(product, POINT_COUNT, pid)[0],
+        SystemProgram.programId,
+        agentBudgetPda(agentPolicyPda(merchant, agent, pid)[0], pid)[0],
+      ),
     );
   });
 
@@ -185,12 +194,12 @@ describe("tx builders", () => {
   it("buildGrantSession derives the session PDA from merchant + key", async () => {
     const hot = key();
     const r = await check(
-      buildGrantSession({ program, authority, merchant, sessionKey: hot, maxCutBps: 2000, minPrice: 10_000_000, expiresAt: 1_900_000_000 }),
+      buildGrantSession({ program, authority, merchant, sessionKey: hot, maxCutBps: 2000, minPrice: 10_000_000, expiresAt: 1_900_000_000, cooldownSecs: 300, maxUses: 5 }),
       authority,
     );
     expect(r).toMatchObject({
       name: "grantSession",
-      args: { sessionKey: hot.toBase58(), maxCutBps: 2000, minPrice: "10000000", expiresAt: "1900000000" },
+      args: { sessionKey: hot.toBase58(), maxCutBps: 2000, minPrice: "10000000", expiresAt: "1900000000", cooldownSecs: "300", maxUses: 5 },
       keys: b58(authority, merchant, sessionPda(merchant, hot, pid)[0], SystemProgram.programId),
     });
   });
@@ -208,6 +217,19 @@ describe("tx builders", () => {
     expect(r.keys).toEqual(
       b58(hot, merchant, sessionPda(merchant, hot, pid)[0], product, pricePointPda(product, POINT_COUNT, pid)[0], SystemProgram.programId),
     );
+  });
+
+  it("buildSetAgentBudget derives the budget PDA from the policy", async () => {
+    const r = await check(
+      buildSetAgentBudget({ program, authority, merchant, agent, maxReserved: 50_000_000, maxAttestsPerDay: 24 }),
+      authority,
+    );
+    const [policy] = agentPolicyPda(merchant, agent, pid);
+    expect(r).toMatchObject({
+      name: "setAgentBudget",
+      args: { maxReserved: "50000000", maxAttestsPerDay: 24 },
+      keys: b58(authority, merchant, policy, agentBudgetPda(policy, pid)[0], SystemProgram.programId),
+    });
   });
 
   it("randomNonce is a u64 and varies", () => {

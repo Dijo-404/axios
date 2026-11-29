@@ -18,6 +18,20 @@ fn ixn(data: impl InstructionData, accts: impl ToAccountMetas) -> Instruction {
 }
 
 fn grant_as(s: &Scenario, signer: &Keypair, key: &Pubkey, bps: u16, min: u64, exp: i64) -> Tx<Sent> {
+    grant_full(s, signer, key, bps, min, exp, 0, 0)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn grant_full(
+    s: &Scenario,
+    signer: &Keypair,
+    key: &Pubkey,
+    bps: u16,
+    min: u64,
+    exp: i64,
+    cooldown_secs: i64,
+    max_uses: u32,
+) -> Tx<Sent> {
     let accts = accounts::GrantSession {
         authority: signer.pubkey(),
         merchant: s.merchant,
@@ -29,6 +43,8 @@ fn grant_as(s: &Scenario, signer: &Keypair, key: &Pubkey, bps: u16, min: u64, ex
         max_cut_bps: bps,
         min_price: min,
         expires_at: exp,
+        cooldown_secs,
+        max_uses,
     };
     send(s, &[ixn(data, accts)], &[signer])
 }
@@ -89,11 +105,47 @@ fn grant_and_cut_within_band() {
     let sess: PriceSession = fetch(&s, &session_pda(&s.merchant, &key.pubkey()));
     assert_eq!(sess.uses, 1);
 
-    // Raising is allowed, as with set_price.
+    assert_eq!(sess.last_set_ts, now(&s));
+}
+
+#[test]
+fn raise_refused() {
+    let s = scenario(DEMO);
+    let key = hot_key(&s);
+    grant(&s, &key.pubkey(), 2000, tusdc(1));
+    // A stolen hot key cannot push the price up, nor re-post the same price.
+    expect_err(session_set(&s, &key, tusdc(21)), &[AxiosError::SessionCannotRaise.into()]);
+    expect_err(session_set(&s, &key, tusdc(20)), &[AxiosError::SessionCannotRaise.into()]);
+    assert_eq!(fetch::<Product>(&s, &s.product).price, tusdc(20));
+    // The authority can still raise via set_price.
+    ok(ix::set_price(&s, SetPriceArgs::new(tusdc(22))));
+}
+
+#[test]
+fn cooldown_refused_then_allowed_after_warp() {
+    let s = scenario(DEMO);
+    let key = hot_key(&s);
+    ok(grant_full(&s, &s.authority, &key.pubkey(), 2000, tusdc(1), now(&s) + HOUR, 600, 0));
+    ok(session_set(&s, &key, tusdc(19)));
+    expect_err(session_set(&s, &key, tusdc(18)), &[AxiosError::SessionCooldown.into()]);
+    warp(&s, 599);
+    expect_err(session_set(&s, &key, tusdc(18)), &[AxiosError::SessionCooldown.into()]);
+    warp(&s, 1);
     ok(session_set(&s, &key, tusdc(18)));
     assert_eq!(fetch::<Product>(&s, &s.product).price, tusdc(18));
-    // Same price is refused, as with set_price.
-    expect_err(session_set(&s, &key, tusdc(18)), &[AxiosError::InvalidPrice.into()]);
+}
+
+#[test]
+fn max_uses_exhausted() {
+    let s = scenario(DEMO);
+    let key = hot_key(&s);
+    ok(grant_full(&s, &s.authority, &key.pubkey(), 2000, tusdc(1), now(&s) + HOUR, 0, 2));
+    ok(session_set(&s, &key, tusdc(19)));
+    ok(session_set(&s, &key, tusdc(18)));
+    expect_err(session_set(&s, &key, tusdc(17)), &[AxiosError::SessionUsesExhausted.into()]);
+    let sess: PriceSession = fetch(&s, &session_pda(&s.merchant, &key.pubkey()));
+    assert_eq!((sess.uses, sess.max_uses), (2, 2));
+    assert_eq!(fetch::<Product>(&s, &s.product).price, tusdc(18));
 }
 
 #[test]
@@ -191,6 +243,7 @@ fn grant_validation() {
     expect_err(grant_as(&s, a, &key, 10_001, 1, t + HOUR), &bad);
     expect_err(grant_as(&s, a, &key, 2000, 0, t + HOUR), &bad);
     expect_err(grant_as(&s, a, &key, 2000, 1, t), &bad);
+    expect_err(grant_full(&s, a, &key, 2000, 1, t + HOUR, -1, 0), &bad);
     ok(grant_as(&s, a, &key, 10_000, 1, t + 1));
 }
 

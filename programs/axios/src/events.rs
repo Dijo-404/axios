@@ -113,3 +113,13 @@ pub struct ReceiptClosed {
     pub buyer: Pubkey,
     pub closer: Pubkey,
 }
+
+#[event]
+pub struct AgentBudgetSet {
+    pub merchant: Pubkey,
+    pub policy: Pubkey,
+    pub budget: Pubkey,
+    pub authority: Pubkey,
+    pub max_reserved: u64,
+    pub max_attests_per_day: u32,
+}

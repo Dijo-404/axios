@@ -42,20 +42,27 @@ export function SessionKeys({
   const [cut, setCut] = useState("10");
   const [min, setMin] = useState("");
   const [hours, setHours] = useState("24");
+  const [cooldown, setCooldown] = useState("60");
+  const [maxUses, setMaxUses] = useState("0");
 
   const sessionKey = parseKey(key);
   const bps = cutBps(cut);
   const minPrice = positiveAmount(min);
   const hrs = Number(hours);
   const validHours = Number.isFinite(hrs) && hrs > 0;
-  const canGrant = !!signer && !busy && !!sessionKey && bps !== null && minPrice !== null && validHours;
+  const cooldownSecs = Number(cooldown);
+  const uses = Number(maxUses);
+  const validCooldown = Number.isSafeInteger(cooldownSecs) && cooldownSecs >= 0;
+  const validUses = Number.isInteger(uses) && uses >= 0 && uses <= 0xffffffff;
+  const canGrant =
+    !!signer && !busy && !!sessionKey && bps !== null && minPrice !== null && validHours && validCooldown && validUses;
 
   const live = (sessions.data ?? []).filter((s) => s.account.active && (now === 0 || Number(s.account.expiresAt) > now));
 
   return (
     <Card title="Session keys" aside={<span className="text-sm text-muted">{live.length} active</span>}>
       <p className="text-sm text-muted">
-        A hot key can cut the price by at most the band per change, never below the floor, until it expires. The
+        A hot key can only cut the price, by at most the band per change, never below the floor, at most once per cooldown and up to the max uses, until it expires. The
         authority key stays cold.
       </p>
       <ul className="mt-4 flex flex-col divide-y divide-hairline border-y border-hairline">
@@ -66,7 +73,8 @@ export function SessionKeys({
               <KeyLink pubkey={s.sessionKey} />
               <span className="text-muted">
                 max cut {s.maxCutBps / 100}% · floor {formatTusdc(BigInt(s.minPrice.toString()))} · expires{" "}
-                {new Date(Number(s.expiresAt) * 1000).toLocaleString()} · {s.uses} uses
+                {new Date(Number(s.expiresAt) * 1000).toLocaleString()} · cooldown {s.cooldownSecs.toString()}s ·{" "}
+                {s.uses}/{s.maxUses === 0 ? "∞" : s.maxUses} uses
               </span>
             </span>
             <button
@@ -88,7 +96,7 @@ export function SessionKeys({
           if (!canGrant) return;
           const expiresAt = Math.floor(Date.now() / 1000) + Math.round(hrs * 3600);
           void run(() =>
-            buildGrantSession({ program, authority: signer!, merchant, sessionKey: sessionKey!, maxCutBps: bps!, minPrice: minPrice!, expiresAt }),
+            buildGrantSession({ program, authority: signer!, merchant, sessionKey: sessionKey!, maxCutBps: bps!, minPrice: minPrice!, expiresAt, cooldownSecs, maxUses: uses }),
           );
         }}
       >
@@ -102,6 +110,8 @@ export function SessionKeys({
         <input className={INPUT} inputMode="decimal" aria-label="Max cut per change (%)" placeholder="Max cut %" value={cut} onChange={(e) => setCut(e.target.value)} />
         <input className={INPUT} inputMode="decimal" aria-label="Min price (tUSDC)" placeholder="Min price" value={min} onChange={(e) => setMin(e.target.value)} />
         <input className={INPUT} inputMode="decimal" aria-label="Expiry (hours)" placeholder="Hours" value={hours} onChange={(e) => setHours(e.target.value)} />
+        <input className={INPUT} inputMode="numeric" aria-label="Cooldown between changes (seconds)" placeholder="Cooldown s" value={cooldown} onChange={(e) => setCooldown(e.target.value)} />
+        <input className={INPUT} inputMode="numeric" aria-label="Max uses (0 = unlimited)" placeholder="Max uses (0 = ∞)" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} />
         <button type="submit" className={BTN} disabled={!canGrant}>
           Grant
         </button>

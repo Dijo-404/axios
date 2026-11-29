@@ -46,6 +46,14 @@ pub mod axios {
         instructions::update_agent::handler(ctx, max_drop_bps, cooldown_secs, active)
     }
 
+    pub fn set_agent_budget(
+        ctx: Context<SetAgentBudget>,
+        max_reserved: u64,
+        max_attests_per_day: u32,
+    ) -> Result<()> {
+        instructions::set_agent_budget::handler(ctx, max_reserved, max_attests_per_day)
+    }
+
     pub fn list_product(
         ctx: Context<ListProduct>,
         sku: [u8; 16],
@@ -99,8 +107,18 @@ pub mod axios {
         max_cut_bps: u16,
         min_price: u64,
         expires_at: i64,
+        cooldown_secs: i64,
+        max_uses: u32,
     ) -> Result<()> {
-        instructions::set_price_session::grant_handler(ctx, session_key, max_cut_bps, min_price, expires_at)
+        instructions::set_price_session::grant_handler(
+            ctx,
+            session_key,
+            max_cut_bps,
+            min_price,
+            expires_at,
+            cooldown_secs,
+            max_uses,
+        )
     }
 
     pub fn revoke_session(ctx: Context<RevokeSession>) -> Result<()> {

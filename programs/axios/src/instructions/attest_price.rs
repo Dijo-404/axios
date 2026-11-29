@@ -18,6 +18,11 @@ pub struct AttestPrice<'info> {
         seeds = [POINT_SEED, product.key().as_ref(), &product.point_count.to_le_bytes()], bump)]
     pub point: Account<'info, PricePoint>,
     pub system_program: Program<'info, System>,
+    /// CHECK: the AgentBudget PDA for this policy, fixed by seeds so a client cannot omit or swap it.
+    /// Empty (never set) means no extra cap; otherwise enforce_budget checks owner and discriminator.
+    /// Last on purpose: the pre-budget program ignores a trailing account, so new clients work on both.
+    #[account(mut, seeds = [BUDGET_SEED, policy.key().as_ref()], bump)]
+    pub agent_budget: UncheckedAccount<'info>,
 }
 
 pub fn handler(ctx: Context<AttestPrice>, observed: u64, evidence: [u8; 32]) -> Result<()> {
@@ -37,6 +42,7 @@ pub fn handler(ctx: Context<AttestPrice>, observed: u64, evidence: [u8; 32]) -> 
         .ok_or(AxiosError::MathOverflow)?;
     // I9: one point per cooldown
     require!(now >= next, AxiosError::AttestCooldown);
+    enforce_budget(&a.agent_budget, a.merchant.reserved, now)?;
 
     // I5: the point lives at index point_count (the PDA seed), written once, then the count advances.
     let index = a.product.point_count;
@@ -72,5 +78,32 @@ pub fn handler(ctx: Context<AttestPrice>, observed: u64, evidence: [u8; 32]) -> 
         evidence,
         ts: now,
     });
+    Ok(())
+}
+
+/// Exposure cap: a leaked agent key can unlock at most max_reserved of outstanding rebate, and at most
+/// max_attests_per_day points per UTC day. No budget account means the policy bounds alone apply.
+fn enforce_budget(info: &AccountInfo, reserved: u64, now: i64) -> Result<()> {
+    if info.data_is_empty() {
+        return Ok(());
+    }
+    require_keys_eq!(*info.owner, crate::ID, ErrorCode::AccountOwnedByWrongProgram);
+    let mut budget = AgentBudget::try_deserialize(&mut &info.try_borrow_data()?[..])?;
+    require!(reserved <= budget.max_reserved, AxiosError::ExposureCapExceeded);
+
+    let day = now - now.rem_euclid(86_400);
+    if budget.day_start != day {
+        budget.day_start = day;
+        budget.attests_today = 0;
+    }
+    require!(
+        budget.max_attests_per_day == 0 || budget.attests_today < budget.max_attests_per_day,
+        AxiosError::DailyAttestLimit
+    );
+    budget.attests_today = budget
+        .attests_today
+        .checked_add(1)
+        .ok_or(AxiosError::MathOverflow)?;
+    budget.try_serialize(&mut &mut info.try_borrow_mut_data()?[..])?;
     Ok(())
 }

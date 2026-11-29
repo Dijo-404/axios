@@ -26,18 +26,23 @@ pub fn grant_handler(
     max_cut_bps: u16,
     min_price: u64,
     expires_at: i64,
+    cooldown_secs: i64,
+    max_uses: u32,
 ) -> Result<()> {
     require!(u64::from(max_cut_bps) <= BPS_DENOM, AxiosError::InvalidTerms);
     require!(min_price > 0, AxiosError::InvalidTerms);
     require!(expires_at > Clock::get()?.unix_timestamp, AxiosError::InvalidTerms);
+    require!(cooldown_secs >= 0, AxiosError::InvalidTerms);
 
-    // A re-grant updates the bounds and reactivates; `uses` keeps counting.
+    // A re-grant updates the bounds and reactivates; `uses` and `last_set_ts` keep counting.
     let session = &mut ctx.accounts.session;
     session.merchant = ctx.accounts.merchant.key();
     session.session_key = session_key;
     session.max_cut_bps = max_cut_bps;
     session.min_price = min_price;
     session.expires_at = expires_at;
+    session.cooldown_secs = cooldown_secs;
+    session.max_uses = max_uses;
     session.active = true;
     session.bump = ctx.bumps.session;
     Ok(())
@@ -77,11 +82,20 @@ pub struct SetPriceSession<'info> {
 
 pub fn set_price_handler(ctx: Context<SetPriceSession>, new_price: u64) -> Result<()> {
     let session = &mut ctx.accounts.session;
+    let now = Clock::get()?.unix_timestamp;
     require!(session.active, AxiosError::SessionInactive);
+    require!(now < session.expires_at, AxiosError::SessionExpired);
     require!(
-        Clock::get()?.unix_timestamp < session.expires_at,
-        AxiosError::SessionExpired
+        session.max_uses == 0 || session.uses < session.max_uses,
+        AxiosError::SessionUsesExhausted
     );
+    let next = session
+        .last_set_ts
+        .checked_add(session.cooldown_secs)
+        .ok_or(AxiosError::MathOverflow)?;
+    require!(now >= next, AxiosError::SessionCooldown);
+    // A stolen hot key can only cut within the band, never push the price up.
+    require!(new_price < ctx.accounts.product.price, AxiosError::SessionCannotRaise);
     require!(new_price >= session.min_price, AxiosError::SessionBelowFloor);
     // Exact band check, new * 10_000 >= price * (10_000 - bps): no rounding lets a cut exceed the
     // band (attest_floor rounds the floor down). u64 * 10_000 cannot overflow u128.
@@ -91,6 +105,7 @@ pub fn set_price_handler(ctx: Context<SetPriceSession>, new_price: u64) -> Resul
         AxiosError::SessionBelowFloor
     );
     session.uses = session.uses.checked_add(1).ok_or(AxiosError::MathOverflow)?;
+    session.last_set_ts = now;
 
     record_store_price(
         ctx.accounts.merchant.key(),
