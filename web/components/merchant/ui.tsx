@@ -160,7 +160,8 @@ export function Field({
   return (
     <label className={cx("flex min-w-0 flex-col gap-1", className)}>
       <span className="text-sm font-medium text-fg">{label}</span>
-      {children}
+      {/* Row wrapper: INPUT is flex-1, which would collapse its height in a column. */}
+      <span className="flex">{children}</span>
       {error ? (
         <span className="text-xs text-error">{error}</span>
       ) : (
