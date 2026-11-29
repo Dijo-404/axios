@@ -38,6 +38,9 @@ export async function buildBuy(p: {
   const { program, buyer, product } = p;
   const prod = await program.account.product.fetch(product, "confirmed");
   const m = await program.account.merchant.fetch(prod.merchant, "confirmed");
+  const buyerAta = getAssociatedTokenAddressSync(m.mint, buyer);
+  // The program rejects this as ConstraintDuplicateMutableAccount on `proceeds`; say why before the wallet opens.
+  if (buyerAta.equals(m.proceeds)) throw new Error("This is the store's own wallet, so it can't buy here. Switch to a buyer wallet.");
   const nonce = p.nonce ?? randomNonce();
   const ix = program.methods
     .buy(bn(nonce), bn(p.expectedPrice ?? prod.price), p.claimDelegate ?? null)
@@ -46,7 +49,7 @@ export async function buildBuy(p: {
       merchant: prod.merchant,
       product,
       vault: m.vault,
-      buyerAta: getAssociatedTokenAddressSync(m.mint, buyer),
+      buyerAta,
       proceeds: m.proceeds,
       receipt: receiptPda(product, buyer, big(nonce), program.programId)[0],
       tokenProgram: TOKEN_PROGRAM_ID,
