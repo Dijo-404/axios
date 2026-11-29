@@ -40,7 +40,7 @@ const buyer = key();
 const delegate = key();
 const agent = key();
 const mint = key();
-const proceeds = key();
+const proceeds = getAssociatedTokenAddressSync(mint, authority); // as on devnet: the authority's own ATA
 const [merchant] = merchantPda(authority, pid);
 const [vault] = vaultPda(merchant, pid);
 const [product] = productPda(merchant, "SKU-1", pid);
@@ -96,6 +96,11 @@ describe("tx builders", () => {
     expect(r.keys).toEqual(
       b58(buyer, merchant, product, vault, getAssociatedTokenAddressSync(mint, buyer), proceeds, rcpt, TOKEN_PROGRAM_ID, SystemProgram.programId),
     );
+  });
+
+  it("buildBuy refuses the store's own wallet (its ATA is proceeds)", async () => {
+    await ready;
+    await expect(buildBuy({ program, buyer: authority, product })).rejects.toThrow("store's own wallet");
   });
 
   it("buildBuy passes explicit nonce, price and delegate", async () => {

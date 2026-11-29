@@ -64,18 +64,18 @@ Last verified 29 Nov 2026. CI on `main` passed 63 program tests and 213 web test
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/media/readme/buy.gif" alt="Buying on /shop: the rebate is reserved on-chain"><br><b>The rebate is locked at checkout.</b><br>The buyer pays 20 tUSDC. In the same transaction, the program pays the store and reserves the maximum rebate (a 20% cap, so 4) in the store's vault.</td>
-<td width="33%" valign="top"><img src="docs/media/readme/voice.gif" alt="The voice console shows what a price cut costs before signing"><br><b>A price cut shows its cost first.</b><br>The merchant says or types "drop the price to 16". A confirmation card shows the total exposure, and only the merchant's own signature sends <code>set_price</code>.</td>
-<td width="33%" valign="top"><img src="docs/media/readme/claim.gif" alt="The buyer claims 4 tUSDC; a second claim is refused"><br><b>The buyer claims once.</b><br>The checkout price is the oracle. The buyer claims 4 from the reserve, and a second claim fails on-chain with <code>NotOpen</code>.</td>
+<td width="50%" valign="top"><img src="docs/media/readme/buy.gif" width="100%" alt="Buying on /shop: the rebate is reserved on-chain"><br><b>The rebate is locked at checkout.</b><br>The buyer pays 20 tUSDC. In the same transaction, the program pays the store and reserves the maximum rebate (a 20% cap, so 4) in the store's vault.</td>
+<td width="50%" valign="top"><img src="docs/media/readme/voice.gif" width="100%" alt="The voice console shows what a price cut costs before signing"><br><b>A price cut shows its cost first.</b><br>The merchant says or types "drop the price to 16". A confirmation card shows the total exposure, and only the merchant's own signature sends <code>set_price</code>.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/media/readme/agent.gif" alt="Market Watch finds a rival listing and prices a proposal"><br><b>Agents watch within limits.</b><br>Market Watch scrapes rival listings with Firecrawl, and Claude Haiku judges whether each is the same item. A rival's price only becomes a priced proposal for the merchant to sign.</td>
-<td width="33%" valign="top"><img src="docs/media/readme/phone.gif" width="260" alt="The Android app: Buy, Phantom confirms, My receipts"><br><b>The same guarantee on Android.</b><br>The phone wallet connects and signs through Mobile Wallet Adapter. The app has Scan to pay, My receipts, a merchant mode and a Seeker Genesis Token badge.</td>
-<td width="33%" valign="top"><b>One store, many ways to pay.</b><br><br>The site's Buy button, a Solana Pay QR, Pay with Pollar and the Android app all get the same <code>buy</code> transaction from one builder. Every claim page is also a Blink.<br><br>A store that cuts the price to 16 and restores 20 a minute later still owes 4, because every price point is permanent.</td>
+<td width="50%" valign="top"><img src="docs/media/readme/claim.gif" width="100%" alt="The buyer claims 4 tUSDC; a second claim is refused"><br><b>The buyer claims once.</b><br>The checkout price is the oracle. The buyer claims 4 from the reserve, and a second claim fails on-chain with <code>NotOpen</code>.</td>
+<td width="50%" valign="top"><img src="docs/media/readme/agent.gif" width="100%" alt="Market Watch finds a rival listing and prices a proposal"><br><b>Agents watch within limits.</b><br>Market Watch scrapes rival listings with Firecrawl, and Claude Haiku judges whether each is the same item. A rival's price only becomes a priced proposal for the merchant to sign.</td>
 </tr>
 </table>
 
-The web clips are real screen recordings of the live site on devnet (28 Nov). The phone clip was recorded on a moto g32 with Phantom (29 Nov).
+**One store, many ways to pay.** The site's Buy button, a Solana Pay QR, Pay with Pollar and the [Android app](#seeker-app-android) all get the same `buy` transaction from one builder, and every claim page is also a Blink. A store that cuts the price to 16 and restores 20 a minute later still owes 4, because every price point is permanent.
+
+The clips are real screen recordings of the live site on devnet (28 Nov). The Android app's clip is in [Seeker app](#seeker-app-android).
 
 ## How it works
 
@@ -112,7 +112,7 @@ If the Market Watch key leaks, the worst case is one attestation per cooldown, n
 | [Best Agentic App on Solana](#best-agentic-app-on-solana) | ✅ Met | [Agents at 1:00](https://youtu.be/aB45yMEcIW4?t=60) | [`web/agent/`](web/agent/) |
 | [Firecrawl](#firecrawl) | ✅ Met | [Market Watch at 1:00](https://youtu.be/aB45yMEcIW4?t=60) | [`scrape.ts`](web/agent/market-watch/scrape.ts) |
 | [Supabase](#supabase) | ✅ Met | [Market Watch at 1:00](https://youtu.be/aB45yMEcIW4?t=60) | [`log.ts`](web/agent/log.ts) |
-| [Pollar (Payments)](#pollar-payments) | ✅ Met (no Pollar-signed purchase yet, see below) | [Ways to pay at 1:30](https://youtu.be/aB45yMEcIW4?t=90) | [Pay with Pollar](#pay-with-pollar) |
+| [Pollar (Payments)](#pollar-payments) | ✅ Met, with a devnet purchase signed through Pollar | [Ways to pay at 1:30](https://youtu.be/aB45yMEcIW4?t=90) | [Pay with Pollar](#pay-with-pollar) |
 | [ElevenLabs](#elevenlabs) | ✅ Met | [Voice console at 0:22](https://youtu.be/aB45yMEcIW4?t=22) | [Voice console](#voice-console) |
 | [Solana Mobile Seeker](#solana-mobile-seeker) | ✅ Met, plus the SGT bonus | [Android, 1:05](https://youtu.be/ktNfiwRnIEk) | [Seeker app](#seeker-app-android) |
 
@@ -162,7 +162,7 @@ Code: [`0001_agent_runs.sql`](supabase/migrations/0001_agent_runs.sql) · [`log.
 - [x] The Pollar SDK: `@pollar/react`, `@pollar/core` and `@pollar/solana-wallet-standard-adapter` 0.12.0.
 - [x] A README explaining the idea, the user flow and the Pollar integration: [Pay with Pollar](#pay-with-pollar).
 - [x] A demo video of 2:00 max: [1:53](https://youtu.be/aB45yMEcIW4?t=90). The Pollar login modal appears at 1:30.
-- Honest status: built, unit-tested, and the login modal runs against the Test-mode app. A purchase signed through Pollar on devnet is not recorded yet. The video's buy uses the site's own Buy button, which builds the same `buy` transaction.
+- [x] A real purchase through Pollar on devnet (29 Nov): Sign In With Solana with Phantom, then `signSolanaTransaction` signed the program's `buy`. [`QCHNoyPH…`](https://explorer.solana.com/tx/QCHNoyPHDrJ5B5EgZqeDDu16xEGGZ1dAHrgpiD92syYNMedYstsNZC7GUzjmojcPbf6GvreCtnsKcBmyvyCBcWB?cluster=devnet) moved 15 tUSDC from the buyer to the store and created a Receipt with 3 reserved. The video's buy uses the site's Buy button, which builds the same transaction.
 
 ### ElevenLabs
 
@@ -223,13 +223,13 @@ The merchant dashboard read 200 / 12 / 188 / 0 (vault / reserved / available / t
 | Claim Keeper | **Live, run locally** | A deterministic process, not an LLM (`pnpm --filter web keeper`). Vercel can't hold its websocket. It made the devnet claim for buyer 2 in the demo |
 | Voice console | **Live** | Whisper in the browser, Claude Haiku intent, ElevenLabs speech. The merchant signs. Tested on production on 28 Nov |
 | Solana Pay | **Live** | The transaction-request route `/api/pay/[product]` serves the QR on `/shop`. The Android app's Buy uses the same route and was confirmed on devnet from a phone on 29 Nov. A scan by a wallet's own QR scanner was not tested |
-| Blinks | **Built** | `/api/actions/claim/[receipt]` builds the claim. Unfurling in a Blink client was not tested |
-| Pay with Pollar | **Built** | Unit-tested, and the login modal runs against the Test-mode app. A Pollar-signed purchase on devnet is not recorded |
+| Blinks | **Built, spec-checked** | `/actions.json` maps `/claim/*` to `/api/actions/claim/*`. GET returns the action with CORS, `X-Action-Version: 2.4` and the devnet `X-Blockchain-Ids`, and OPTIONS returns 200 (checked 29 Nov). dial.to was down (503) during the check, so unfurling in a Blink client is not verified |
+| Pay with Pollar | **Live** | Verified 29 Nov in Chrome with Phantom: Pollar sign-in, then a devnet [`buy` signed through Pollar](https://explorer.solana.com/tx/QCHNoyPHDrJ5B5EgZqeDDu16xEGGZ1dAHrgpiD92syYNMedYstsNZC7GUzjmojcPbf6GvreCtnsKcBmyvyCBcWB?cluster=devnet) |
 | Android app | **Live APK** | v1.1.0 on a moto g32 with Phantom, 29 Nov: role picker, MWA connect, a confirmed devnet buy, My receipts, Scan to pay, read-only merchant mode and the Seeker check. A claim from the phone was not tested |
 | Seeker Genesis Token badge | **Built** | It reads mainnet. The test wallet has no SGT, so the phone showed "Not a Seeker". The badge is cosmetic and never gates money |
-| Official USDC, mainnet | **No** | A custom 6-decimal tUSDC on devnet |
-| The LLM signs or moves money | **No** | It has read-only tools. Plain-code policy and the agent key sign, and the program bounds the result |
-| Trustless detection of cheaper prices elsewhere | **No** | Market Watch attests with an evidence hash. This build trusts its same-item judgment, within the on-chain floor |
+| Network and token | **Devnet only** | A custom 6-decimal tUSDC on Solana devnet, not official USDC or mainnet |
+| The LLM never signs or moves money | **Verified** | The model gets three read-only tools (`get_product`, `get_price_history`, `get_exposure`) and no key. Plain-code `decide()` picks the action, and only `attest()` signs, with the agent key, inside `AgentPolicy`. The matcher and policy tests pass (45, 29 Nov) |
+| Cheaper prices on other channels | **Trusted agent, bounded** | They reach the program only as Market Watch attestations. The same-item judgment is trusted, but the floor, cooldown and revocation are enforced on-chain, and the evidence hash lets anyone audit each one |
 
 Known limits:
 
@@ -255,6 +255,9 @@ Known limits:
 - Login uses Sign In With Solana through the Wallet Standard adapter. Payment uses `signSolanaTransaction` on the program's `buy`, from the same builder as the site and the Solana Pay QR. The glue is [`pollarBuy.ts`](web/components/buyer/pollarBuy.ts), and it has a unit test.
 - It doesn't use `sendPayment`, because a plain token transfer would pay the merchant without creating a Receipt. Only `buy` reserves the rebate.
 - Email and Google logins get a Pollar-managed wallet, which can't sign a custom program instruction on Solana. The checkout asks those users to sign in with their own wallet.
+- Sign in with a buyer wallet. The store's own wallet can't buy from itself, and the checkout says so before the wallet opens.
+
+Verified on 29 Nov: a devnet purchase signed through Pollar with Phantom, [`QCHNoyPH…`](https://explorer.solana.com/tx/QCHNoyPHDrJ5B5EgZqeDDu16xEGGZ1dAHrgpiD92syYNMedYstsNZC7GUzjmojcPbf6GvreCtnsKcBmyvyCBcWB?cluster=devnet).
 
 ## Voice console
 
@@ -399,10 +402,6 @@ The program id is the same on localnet and devnet: `9kNqDvStLdsQFWhFXwky84U4Dz53
 | Supabase schema | [`supabase/migrations`](supabase/migrations) |
 | Spec, threat model and decisions | [`docs/AXIOS.md`](docs/AXIOS.md) |
 | Submission packet (form text for every track) | [`docs/SUBMISSION.md`](docs/SUBMISSION.md) |
-
-## Credits
-
-The idea credit goes to [RIP (Remorse Insurance Protocol)](https://ethglobal.com/showcase/rip-66ufz), which offers buyer-paid insurance with ZK proofs on Ethereum. Axios is a merchant-funded, reserved rebate on Solana.
 
 ## License
 
