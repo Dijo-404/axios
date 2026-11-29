@@ -143,6 +143,34 @@ export function Note({
   );
 }
 
+/** Labelled input slot: visible label (with unit), then a hint, or the error in its place when set. */
+export function Field({
+  label,
+  hint,
+  error,
+  className,
+  children,
+}: {
+  label: string;
+  hint?: ReactNode;
+  error?: string | null;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className={cx("flex min-w-0 flex-col gap-1", className)}>
+      <span className="text-sm font-medium text-fg">{label}</span>
+      {/* Row wrapper: INPUT is flex-1, which would collapse its height in a column. */}
+      <span className="flex">{children}</span>
+      {error ? (
+        <span className="text-xs text-error">{error}</span>
+      ) : (
+        hint && <span className="text-xs text-muted">{hint}</span>
+      )}
+    </label>
+  );
+}
+
 export function ErrorLine({ error }: { error: Error | null }) {
   return error ? <p className="mt-3 text-sm text-error">{error.message}</p> : null;
 }

@@ -5,7 +5,7 @@ import type { ProgramAccount } from "@anchor-lang/core";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { PublicKey } from "@solana/web3.js";
 import { positiveAmount, toAmountInput } from "@/components/merchant/logic";
-import { BTN_SM, INPUT, KeyLink } from "@/components/merchant/ui";
+import { BTN_SM, Field, INPUT, KeyLink } from "@/components/merchant/ui";
 import { DataTable } from "@/components/ui/DataTable";
 import { StatusChip } from "@/components/ui/StatusChip";
 import type { AgentBudget, AgentPolicy } from "@/lib/accounts";
@@ -74,11 +74,15 @@ export function PolicyCard({
 
   return (
     <>
+      <p className="mb-4 text-sm text-body">
+        The Solana program checks these on every agent attest: max price drop, cooldown between attests, and the exposure
+        cap if one is set. Revoke switches the agent off at once.
+      </p>
       <DataTable caption="Agent policies">
         <thead>
           <tr>
             <th>Agent</th>
-            <th className="num">Max drop (bps)</th>
+            <th className="num">Max drop (%)</th>
             <th className="num">Cooldown (s)</th>
             <th>Last attest</th>
             <th className="num">Attests</th>
@@ -100,7 +104,7 @@ export function PolicyCard({
                 <td>
                   <KeyLink pubkey={a.agent} />
                 </td>
-                <td className="num text-fg">{a.maxDropBps}</td>
+                <td className="num text-fg">{a.maxDropBps / 100}</td>
                 <td className="num text-fg">{a.cooldownSecs.toString()}</td>
                 <td className="whitespace-nowrap text-muted">
                   {last > 0 ? new Date(last * 1000).toLocaleString() : "never"}
@@ -125,10 +129,23 @@ export function PolicyCard({
           })}
         </tbody>
       </DataTable>
-      {merchantMode &&
-        policies.map((p, i) => (
-          <BudgetForm key={p.publicKey.toBase58()} merchant={merchant} policy={p} budget={budgets[i] ?? null} />
-        ))}
+      <div className="mt-6 border-t border-hairline pt-5">
+        <h3 className="font-display text-lg font-medium tracking-[-0.02em]">Exposure cap</h3>
+        <p className="mt-1 text-sm text-body">
+          Limits the outstanding rebate money an agent attest can unlock. The Solana program refuses an attest while
+          Reserved is above the cap, so even a leaked agent key can&apos;t unlock more.
+        </p>
+        {budgets.length > 0 && budgets.some((b) => !b) && (
+          <p className="mt-2 text-sm text-muted">No cap set: the agent is limited only by its floor and cooldown.</p>
+        )}
+        {merchantMode ? (
+          policies.map((p, i) => (
+            <BudgetForm key={p.publicKey.toBase58()} merchant={merchant} policy={p} budget={budgets[i] ?? null} />
+          ))
+        ) : (
+          <p className="mt-2 text-sm text-muted">Connect the merchant wallet to change this.</p>
+        )}
+      </div>
     </>
   );
 }
@@ -140,7 +157,7 @@ function usedToday(b: AgentBudget): number {
 }
 
 function budgetText(b: AgentBudget | null | undefined): string {
-  if (!b) return "unset";
+  if (!b) return "No cap set";
   const day = b.maxAttestsPerDay === 0 ? "no daily limit" : `${usedToday(b)}/${b.maxAttestsPerDay} today`;
   return `reserved ≤ ${formatTusdc(BigInt(b.maxReserved.toString()))} tUSDC · ${day}`;
 }
@@ -163,8 +180,8 @@ function BudgetForm({
   const [busy, setBusy] = useState(false);
   const reserved = positiveAmount(maxReserved); // 0 fails InvalidTerms; revoke is the off switch
   const day = perDay.trim() === "" ? 0 : Number(perDay);
-  const valid = reserved !== null && Number.isInteger(day) && day >= 0 && day <= 0xffffffff;
-  const id = `budget-${policy.publicKey.toBase58()}`;
+  const validDay = Number.isInteger(day) && day >= 0 && day <= 0xffffffff;
+  const valid = reserved !== null && validDay;
 
   async function submit() {
     if (!publicKey || !valid) return;
@@ -189,38 +206,48 @@ function BudgetForm({
 
   return (
     <form
-      className="mt-5 flex flex-col gap-2 border-t border-hairline pt-5"
+      className="mt-4 flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <p id={`${id}-hint`} className="text-sm text-muted">
-        Exposure cap, enforced on chain: the agent may attest only while Reserved is at or below the cap, and at most
-        the given number of times per UTC day (empty or 0 = no daily limit).
+      <p className="text-sm text-muted">
+        Agent <KeyLink pubkey={policy.account.agent} />
       </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          aria-describedby={`${id}-hint`}
-          className={INPUT}
-          inputMode="decimal"
-          placeholder={budget ? toAmountInput(BigInt(budget.maxReserved.toString())) : "50"}
-          aria-label="Max reserved (tUSDC)"
-          value={maxReserved}
-          onChange={(e) => setMaxReserved(e.target.value)}
-        />
-        <input
-          aria-describedby={`${id}-hint`}
-          className={INPUT}
-          inputMode="numeric"
-          placeholder={budget ? String(budget.maxAttestsPerDay) : "24"}
-          aria-label="Attests per day"
-          value={perDay}
-          onChange={(e) => setPerDay(e.target.value)}
-        />
-        <button type="submit" className={BTN_SM} disabled={!publicKey || !valid || busy}>
-          {busy ? "Sending…" : budget ? "Update cap" : "Set cap"}
-        </button>
+      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+        <Field
+          label="Max reserved (tUSDC)"
+          hint="The agent can't attest while Reserved is above this."
+          error={maxReserved.trim() && reserved === null ? "Enter an amount above 0. Use Revoke to switch the agent off." : null}
+        >
+          <input
+            className={INPUT}
+            inputMode="decimal"
+            placeholder={budget ? toAmountInput(BigInt(budget.maxReserved.toString())) : "50"}
+            value={maxReserved}
+            onChange={(e) => setMaxReserved(e.target.value)}
+          />
+        </Field>
+        <Field
+          label="Attests per UTC day"
+          hint="Empty or 0 = no daily limit."
+          error={perDay.trim() && !validDay ? "Whole number, 0 or more." : null}
+        >
+          <input
+            className={INPUT}
+            inputMode="numeric"
+            placeholder={budget ? String(budget.maxAttestsPerDay) : "24"}
+            value={perDay}
+            onChange={(e) => setPerDay(e.target.value)}
+          />
+        </Field>
+        <div className="flex flex-col gap-1 sm:pt-6">
+          <button type="submit" className={BTN_SM} disabled={!publicKey || !valid || busy}>
+            {busy ? "Sending…" : budget ? "Update cap" : "Set cap"}
+          </button>
+          <span className="text-xs text-muted">You&apos;ll sign one transaction.</span>
+        </div>
       </div>
     </form>
   );

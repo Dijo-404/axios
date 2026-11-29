@@ -184,15 +184,15 @@ export default function AgentPage() {
         />
       </Panel>
 
-      <AgentCharts runs={runs} points={chain.points} policies={policy.policies} />
+      <Panel id="guardrails" title="Guardrails: latest run" className="mt-4">
+        <Guardrails runs={runs} />
+      </Panel>
 
-      <Panel title="Agent policy" className="mt-4">
+      <Panel id="agent-limits" title="Agent limits (enforced on-chain)">
         <PolicyCard merchant={MERCHANT} merchantMode={merchantMode} policies={policy.policies} error={policy.error} />
       </Panel>
 
-      <Panel title="Guardrails">
-        <Guardrails runs={runs} />
-      </Panel>
+      <AgentCharts runs={runs} points={chain.points} policies={policy.policies} />
 
       <Panel title="Run log">
         {log.error && (

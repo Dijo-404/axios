@@ -8,7 +8,7 @@ import { formatTusdc } from "@/lib/format";
 import { buildGrantSession, buildRevokeSession } from "@/lib/tx";
 import { useFetched, useNow, useRun } from "./hooks";
 import { cutBps, positiveAmount } from "./logic";
-import { BTN, BTN_SM, Card, ErrorLine, INPUT, KeyLink } from "./ui";
+import { BTN, BTN_SM, Card, ErrorLine, Field, INPUT, KeyLink } from "./ui";
 
 function parseKey(s: string): PublicKey | null {
   try {
@@ -59,20 +59,33 @@ export function SessionKeys({
 
   const live = (sessions.data ?? []).filter((s) => s.account.active && (now === 0 || Number(s.account.expiresAt) > now));
 
+  // Messages only once a field has text, so an untouched form is not red.
+  const errKey = key.trim() && !sessionKey ? "Not a valid Solana public key." : null;
+  const errCut = cut.trim() && bps === null ? "Enter 0 to 100." : null;
+  const errMin = min.trim() && minPrice === null ? "Enter a price above 0." : null;
+  const errHours = hours.trim() && !validHours ? "Enter more than 0 hours." : null;
+  const errCooldown = cooldown.trim() && !validCooldown ? "Whole seconds, 0 or more." : null;
+  const errUses = maxUses.trim() && !validUses ? "Whole number, 0 or more." : null;
+
   return (
     <Card title="Session keys" aside={<span className="text-sm text-muted">{live.length} active</span>}>
-      <p className="text-sm text-muted">
-        A hot key can only cut the price, by at most the band per change, never below the floor, at most once per cooldown and up to the max uses, until it expires. The
-        authority key stays cold.
+      <p className="text-sm text-body">Let a phone or bot cut prices within limits you set, so your main key stays offline.</p>
+      <p className="mt-1 text-sm text-muted">
+        A session key can only lower the price: by at most the max cut per change, never below the floor, once per
+        cooldown, up to the max uses, until it expires or you revoke it.
       </p>
       <ul className="mt-4 flex flex-col divide-y divide-hairline border-y border-hairline">
-        {live.length === 0 && <li className="py-3 text-sm text-muted">{sessions.data ? "No active sessions." : "Loading…"}</li>}
+        {live.length === 0 && (
+          <li className="py-3 text-sm text-muted">
+            {sessions.data ? "No active sessions. Grant one below to let a phone or bot cut prices." : "Loading…"}
+          </li>
+        )}
         {live.map(({ account: s }) => (
           <li key={s.sessionKey.toBase58()} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
             <span className="flex flex-col gap-0.5">
               <KeyLink pubkey={s.sessionKey} />
               <span className="text-muted">
-                max cut {s.maxCutBps / 100}% · floor {formatTusdc(BigInt(s.minPrice.toString()))} · expires{" "}
+                max cut {s.maxCutBps / 100}% · floor {formatTusdc(BigInt(s.minPrice.toString()))} tUSDC · expires{" "}
                 {new Date(Number(s.expiresAt) * 1000).toLocaleString()} · cooldown {s.cooldownSecs.toString()}s ·{" "}
                 {s.uses}/{s.maxUses === 0 ? "∞" : s.maxUses} uses
               </span>
@@ -90,7 +103,7 @@ export function SessionKeys({
       </ul>
       <ErrorLine error={sessions.error} />
       <form
-        className="mt-5 grid grid-cols-2 gap-2"
+        className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!canGrant) return;
@@ -100,23 +113,33 @@ export function SessionKeys({
           );
         }}
       >
-        <input
-          className={`${INPUT} col-span-2 font-mono text-[13px]`}
-          placeholder="Session public key"
-          aria-label="Session public key"
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-        />
-        <input className={INPUT} inputMode="decimal" aria-label="Max cut per change (%)" placeholder="Max cut %" value={cut} onChange={(e) => setCut(e.target.value)} />
-        <input className={INPUT} inputMode="decimal" aria-label="Min price (tUSDC)" placeholder="Min price" value={min} onChange={(e) => setMin(e.target.value)} />
-        <input className={INPUT} inputMode="decimal" aria-label="Expiry (hours)" placeholder="Hours" value={hours} onChange={(e) => setHours(e.target.value)} />
-        <input className={INPUT} inputMode="numeric" aria-label="Cooldown between changes (seconds)" placeholder="Cooldown s" value={cooldown} onChange={(e) => setCooldown(e.target.value)} />
-        <input className={INPUT} inputMode="numeric" aria-label="Max uses (0 = unlimited)" placeholder="Max uses (0 = ∞)" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} />
-        <button type="submit" className={BTN} disabled={!canGrant}>
-          Grant
-        </button>
+        <Field label="Session public key" hint="The phone or bot's address. It can't move your funds." error={errKey} className="sm:col-span-2">
+          <input className={`${INPUT} font-mono text-[13px]`} placeholder="e.g. 7FhA…at9R" value={key} onChange={(e) => setKey(e.target.value)} />
+        </Field>
+        <Field label="Max cut per change (%)" hint="Biggest single price drop allowed." error={errCut}>
+          <input className={INPUT} inputMode="decimal" placeholder="10" value={cut} onChange={(e) => setCut(e.target.value)} />
+        </Field>
+        <Field label="Price floor (tUSDC)" hint="The key can never set a price below this." error={errMin}>
+          <input className={INPUT} inputMode="decimal" placeholder="e.g. 12.00" value={min} onChange={(e) => setMin(e.target.value)} />
+        </Field>
+        <Field label="Expires in (hours)" hint="After this the key stops working." error={errHours}>
+          <input className={INPUT} inputMode="decimal" placeholder="24" value={hours} onChange={(e) => setHours(e.target.value)} />
+        </Field>
+        <Field label="Cooldown (seconds)" hint="Minimum wait between two cuts." error={errCooldown}>
+          <input className={INPUT} inputMode="numeric" placeholder="60" value={cooldown} onChange={(e) => setCooldown(e.target.value)} />
+        </Field>
+        <Field label="Max uses" hint="0 = unlimited until expiry." error={errUses}>
+          <input className={INPUT} inputMode="numeric" placeholder="0" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} />
+        </Field>
+        <div className="flex flex-col justify-end gap-1">
+          <button type="submit" className={BTN} disabled={!canGrant}>
+            Grant session
+          </button>
+          <span className="text-xs text-muted">
+            {signer ? "You'll sign one transaction." : "Connect the merchant wallet to change this."}
+          </span>
+        </div>
       </form>
-      {!signer && <p className="mt-3 text-sm text-muted">Connect the merchant authority to grant or revoke.</p>}
     </Card>
   );
 }
