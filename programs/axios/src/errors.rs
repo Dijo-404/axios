@@ -39,4 +39,10 @@ pub enum AxiosError {
     ExceedsAvailable,
     #[msg("Math overflow")]
     MathOverflow,
+    #[msg("Price session is revoked")]
+    SessionInactive,
+    #[msg("Price session has expired")]
+    SessionExpired,
+    #[msg("Price is below the session floor")]
+    SessionBelowFloor,
 }

@@ -1,12 +1,14 @@
 pub mod agent_policy;
 pub mod merchant;
 pub mod price_point;
+pub mod price_session;
 pub mod product;
 pub mod receipt;
 
 pub use agent_policy::*;
 pub use merchant::*;
 pub use price_point::*;
+pub use price_session::*;
 pub use product::*;
 pub use receipt::*;
 
@@ -22,6 +24,7 @@ mod tests {
         assert_eq!(8 + PricePoint::INIT_SPACE, 130);
         assert_eq!(8 + Receipt::INIT_SPACE, 202);
         assert_eq!(8 + AgentPolicy::INIT_SPACE, 100);
+        assert_eq!(8 + PriceSession::INIT_SPACE, 96);
     }
 
     #[test]

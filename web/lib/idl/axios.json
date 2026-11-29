@@ -702,6 +702,104 @@
       ]
     },
     {
+      "name": "grant_session",
+      "discriminator": [
+        205,
+        196,
+        56,
+        227,
+        18,
+        85,
+        212,
+        61
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "merchant"
+          ]
+        },
+        {
+          "name": "merchant",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant.authority",
+                "account": "Merchant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "session",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant"
+              },
+              {
+                "kind": "arg",
+                "path": "session_key"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "session_key",
+          "type": "pubkey"
+        },
+        {
+          "name": "max_cut_bps",
+          "type": "u16"
+        },
+        {
+          "name": "min_price",
+          "type": "u64"
+        },
+        {
+          "name": "expires_at",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "initialize_merchant",
       "discriminator": [
         7,
@@ -1018,6 +1116,61 @@
       ]
     },
     {
+      "name": "revoke_session",
+      "discriminator": [
+        86,
+        92,
+        198,
+        120,
+        144,
+        2,
+        7,
+        194
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "merchant"
+          ]
+        },
+        {
+          "name": "merchant",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant.authority",
+                "account": "Merchant"
+              }
+            ]
+          },
+          "relations": [
+            "session"
+          ]
+        },
+        {
+          "name": "session",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "set_claim_delegate",
       "discriminator": [
         227,
@@ -1124,6 +1277,127 @@
           "relations": [
             "product"
           ]
+        },
+        {
+          "name": "product",
+          "writable": true
+        },
+        {
+          "name": "point",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  105,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "product"
+              },
+              {
+                "kind": "account",
+                "path": "product.point_count",
+                "account": "Product"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "new_price",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "set_price_session",
+      "discriminator": [
+        14,
+        88,
+        246,
+        127,
+        166,
+        200,
+        139,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "session_key",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "session"
+          ]
+        },
+        {
+          "name": "merchant",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant.authority",
+                "account": "Merchant"
+              }
+            ]
+          },
+          "relations": [
+            "session",
+            "product"
+          ]
+        },
+        {
+          "name": "session",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant"
+              },
+              {
+                "kind": "account",
+                "path": "session_key"
+              }
+            ]
+          }
         },
         {
           "name": "product",
@@ -1440,6 +1714,19 @@
       ]
     },
     {
+      "name": "PriceSession",
+      "discriminator": [
+        66,
+        236,
+        22,
+        222,
+        27,
+        242,
+        181,
+        34
+      ]
+    },
+    {
       "name": "Product",
       "discriminator": [
         102,
@@ -1688,6 +1975,21 @@
       "code": 6017,
       "name": "MathOverflow",
       "msg": "Math overflow"
+    },
+    {
+      "code": 6018,
+      "name": "SessionInactive",
+      "msg": "Price session is revoked"
+    },
+    {
+      "code": 6019,
+      "name": "SessionExpired",
+      "msg": "Price session has expired"
+    },
+    {
+      "code": 6020,
+      "name": "SessionBelowFloor",
+      "msg": "Price is below the session floor"
     }
   ],
   "types": [
@@ -1973,6 +2275,55 @@
                 32
               ]
             }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceSession",
+      "docs": [
+        "Seeds `[\"session\", merchant, session_key]`, 96 bytes. A hot key allowed bounded price changes."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "merchant",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_key",
+            "type": "pubkey"
+          },
+          {
+            "name": "max_cut_bps",
+            "docs": [
+              "Max cut per call, relative to the product's current price."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "min_price",
+            "docs": [
+              "Absolute floor for any price the session sets."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "uses",
+            "type": "u32"
           },
           {
             "name": "bump",
@@ -2432,6 +2783,11 @@
       "name": "RECEIPT_SEED",
       "type": "bytes",
       "value": "[114, 101, 99, 101, 105, 112, 116]"
+    },
+    {
+      "name": "SESSION_SEED",
+      "type": "bytes",
+      "value": "[115, 101, 115, 115, 105, 111, 110]"
     },
     {
       "name": "VAULT_SEED",

@@ -74,3 +74,10 @@ export type Role = "Claim Keeper" | "merchant" | "buyer";
 export function roleOf(key: string, roles: [Role, string | null | undefined][]): Role | null {
   return roles.find(([, k]) => k === key)?.[0] ?? null;
 }
+
+/** Percent text to bps (0..=10000), or null. */
+export function cutBps(s: string): number | null {
+  const v = Number(s);
+  if (!s.trim() || !Number.isFinite(v) || v < 0 || v > 100) return null;
+  return Math.round(v * 100);
+}
