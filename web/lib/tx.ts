@@ -2,7 +2,7 @@ import { BN, type Program } from "@anchor-lang/core";
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { PublicKey, SystemProgram, Transaction, type TransactionInstruction } from "@solana/web3.js";
 import type { Axios } from "./idl/axios";
-import { agentBudgetPda, agentPolicyPda, pricePointPda, receiptPda, sessionPda } from "./pda";
+import { agentBudgetPda, agentPolicyPda, pricePointPda, productPda, receiptPda, sessionPda, skuBytes } from "./pda";
 
 export type U64 = bigint | number | BN;
 type P = Program<Axios>;
@@ -326,6 +326,34 @@ export async function buildSetAgentBudget(p: {
       merchant,
       policy,
       budget: agentBudgetPda(policy, program.programId)[0],
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction();
+  return toTx(program, authority, ix);
+}
+
+/** Merchant authority lists a new Product at ["product", merchant, sku] with its listing point #0. */
+export async function buildListProduct(p: {
+  program: P;
+  authority: PublicKey;
+  merchant: PublicKey;
+  /** At most 16 UTF-8 bytes; zero-padded on-chain. */
+  sku: string;
+  /** tUSDC base units (6 decimals). */
+  price: U64;
+  capBps: number;
+  windowSecs: U64;
+}): Promise<Transaction> {
+  const { program, authority, merchant } = p;
+  const sku = skuBytes(p.sku);
+  const product = productPda(merchant, sku, program.programId)[0];
+  const ix = program.methods
+    .listProduct(sku, bn(p.price), p.capBps, bn(p.windowSecs))
+    .accountsStrict({
+      authority,
+      merchant,
+      product,
+      point: pricePointPda(product, 0, program.programId)[0],
       systemProgram: SystemProgram.programId,
     })
     .instruction();

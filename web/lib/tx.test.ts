@@ -13,6 +13,7 @@ import {
   buildExpire,
   buildFundVault,
   buildGrantSession,
+  buildListProduct,
   buildRevokeSession,
   buildSetAgentBudget,
   buildSetClaimDelegate,
@@ -130,6 +131,24 @@ describe("tx builders", () => {
     const closer = key();
     const r = await check(buildCloseReceipt({ program, closer, receipt }), closer);
     expect(r).toMatchObject({ name: "closeReceipt", keys: b58(closer, merchant, buyer, receipt) });
+  });
+
+  it("buildListProduct derives product from merchant + padded sku and point #0", async () => {
+    const r = await check(
+      buildListProduct({ program, authority, merchant, sku: "CAMKIT-02", price: 15_000_000, capBps: 2000, windowSecs: 600 }),
+      authority,
+    );
+    const [prod] = productPda(merchant, "CAMKIT-02", pid);
+    expect(r.name).toBe("listProduct");
+    expect(r.args).toMatchObject({ price: "15000000", capBps: 2000, windowSecs: "600" });
+    expect(r.args.sku).toEqual([...Buffer.from("CAMKIT-02"), ...Array(7).fill(0)]);
+    expect(r.keys).toEqual(b58(authority, merchant, prod, pricePointPda(prod, 0, pid)[0], SystemProgram.programId));
+  });
+
+  it("buildListProduct rejects a SKU over 16 bytes", async () => {
+    await expect(
+      buildListProduct({ program, authority, merchant, sku: "X".repeat(17), price: 1, capBps: 1, windowSecs: 60 }),
+    ).rejects.toThrow("max 16");
   });
 
   it("buildExpire", async () => {

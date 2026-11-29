@@ -81,3 +81,32 @@ export function cutBps(s: string): number | null {
   if (!s.trim() || !Number.isFinite(v) || v < 0 || v > 100) return null;
   return Math.round(v * 100);
 }
+
+/** list_product limits (programs/axios/src/constants.rs): cap 1..=5000 bps, window 60..=90 days in seconds. */
+const MIN_CAP_BPS = 1;
+const MAX_CAP_BPS = 5_000;
+const MIN_WINDOW = 60;
+const MAX_WINDOW = 90 * 86_400;
+
+/** SKU error text, or null when it is 1..16 UTF-8 bytes (`[u8; 16]`). */
+export function skuError(s: string): string | null {
+  const bytes = new TextEncoder().encode(s.trim()).length;
+  if (bytes === 0) return "Enter a SKU.";
+  return bytes > 16 ? `Max 16 bytes (this is ${bytes}).` : null;
+}
+
+/** Rebate cap in % as bps within the program's 0.01..50 % range, or null. */
+export function capPctToBps(s: string): number | null {
+  const v = Number(s);
+  if (!s.trim() || !Number.isFinite(v)) return null;
+  const bps = Math.round(v * 100);
+  return bps >= MIN_CAP_BPS && bps <= MAX_CAP_BPS ? bps : null;
+}
+
+/** Protection window in minutes as whole seconds within 1 min..90 days, or null. */
+export function windowMinToSecs(s: string): number | null {
+  const v = Number(s);
+  if (!s.trim() || !Number.isFinite(v)) return null;
+  const secs = Math.round(v * 60);
+  return secs >= MIN_WINDOW && secs <= MAX_WINDOW ? secs : null;
+}

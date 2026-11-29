@@ -31,6 +31,11 @@ export function fetchProduct(program: Program<Axios>, product: PublicKey): Promi
   return program.account.product.fetchNullable(product, "confirmed");
 }
 
+/** Every Product listed under the Merchant PDA `merchant` (merchant sits at offset 8). */
+export function fetchProductsByMerchant(program: Program<Axios>, merchant: PublicKey): Promise<ProgramAccount<Product>[]> {
+  return program.account.product.all([memcmp(8, merchant)]);
+}
+
 export function fetchAgentPolicy(
   program: Program<Axios>,
   merchant: PublicKey,
