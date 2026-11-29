@@ -4,7 +4,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { PublicKey } from '@solana/web3.js'
 import { fileURLToPath } from 'node:url'
-import { validateTx } from '../src/axios.js'
+import { DEFAULT_PRODUCT, validateTx } from '../src/axios.js'
 
 const wallet = process.argv[2] ?? '4BcLZbJZ5cHezvkscGS6iwHwTPEtCD3qqdfpLxYeiRm4'
 const client = new Client({ name: 'axios-smoke', version: '0.1.0' })
@@ -26,7 +26,8 @@ const text = (r: Awaited<ReturnType<typeof client.callTool>>) => {
 console.log('tools:', (await client.listTools()).tools.map((t) => t.name).join(', '))
 console.log('get_guarantee:', text(await client.callTool({ name: 'get_guarantee', arguments: {} })))
 const buy = JSON.parse(text(await client.callTool({ name: 'build_buy_tx', arguments: { buyer: wallet } })))
-const tx = validateTx(buy.transaction, new PublicKey(wallet)) // re-check on the client side too
+// re-check on the client side too
+const tx = validateTx(buy.transaction, new PublicKey(wallet), { ix: 'buy', key: new PublicKey(DEFAULT_PRODUCT) })
 console.log('build_buy_tx:', {
   message: buy.message,
   feePayer: buy.feePayer,

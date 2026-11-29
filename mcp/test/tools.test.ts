@@ -13,11 +13,31 @@ const PRODUCT = new PublicKey(DEFAULT_PRODUCT)
 const RECEIPT = key(4)
 const NOW = Math.floor(Date.now() / 1000)
 
-function txB64(feePayer: PublicKey, programs: PublicKey[]): string {
+function txB64(feePayer: PublicKey, ixs: TransactionInstruction[]): string {
   const tx = new Transaction({ feePayer, recentBlockhash: key(9).toBase58() })
-  for (const programId of programs) tx.add(new TransactionInstruction({ programId, keys: [], data: Buffer.from([1]) }))
+  for (const ix of ixs) tx.add(ix)
   return tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64')
 }
+
+// An Axios-shaped instruction: signer at account 0, the pinned account at `at`, filler elsewhere.
+function axiosIx(disc: number[], signer: PublicKey, at: number, target: PublicKey, args: Buffer) {
+  const keys = Array.from({ length: at + 2 }, (_, i) => ({
+    pubkey: i === 0 ? signer : i === at ? target : key(20 + i),
+    isSigner: i === 0,
+    isWritable: false,
+  }))
+  return new TransactionInstruction({ programId: PROGRAM_ID, keys, data: Buffer.concat([Buffer.from(disc), args]) })
+}
+const BUY = [102, 6, 61, 18, 1, 218, 235, 234]
+const CLAIM = [62, 198, 214, 193, 213, 159, 108, 210]
+const buyIx = (o: { signer?: PublicKey; product?: PublicKey; delegate?: boolean } = {}) =>
+  axiosIx(BUY, o.signer ?? BUYER, 2, o.product ?? PRODUCT, Buffer.concat([
+    Buffer.alloc(16), // nonce, expected_price
+    o.delegate ? Buffer.concat([Buffer.from([1]), key(8).toBuffer()]) : Buffer.from([0]),
+  ]))
+const claimIx = (receipt = RECEIPT) => axiosIx(CLAIM, BUYER, 4, receipt, Buffer.alloc(0))
+const foreignIx = new TransactionInstruction({ programId: SystemProgram.programId, keys: [], data: Buffer.from([1]) })
+const asBuy = { ix: 'buy', key: PRODUCT } as const
 
 function account(kind: keyof typeof DISCRIMINATOR, size: number, write: (b: Buffer) => void) {
   const b = Buffer.alloc(size)
@@ -88,18 +108,30 @@ async function call(name: string, args: Record<string, unknown> = {}) {
 const reply = (body: object, status = 200) => fetchMock.mockResolvedValueOnce(Response.json(body, { status }))
 
 describe('validateTx', () => {
-  it('accepts Axios + ComputeBudget instructions paid by the wallet', () => {
-    const tx = validateTx(txB64(BUYER, [ComputeBudgetProgram.programId, PROGRAM_ID]), BUYER)
-    expect(tx.instructions).toHaveLength(2)
+  it('accepts one Axios buy or claim paid and signed by the wallet', () => {
+    expect(validateTx(txB64(BUYER, [buyIx()]), BUYER, asBuy).instructions).toHaveLength(1)
+    expect(validateTx(txB64(BUYER, [claimIx()]), BUYER, { ix: 'claim', key: RECEIPT }).instructions).toHaveLength(1)
   })
-  it('rejects a foreign program', () => {
-    expect(() => validateTx(txB64(BUYER, [PROGRAM_ID, SystemProgram.programId]), BUYER)).toThrow(/foreign program/)
+  it('rejects a foreign program, including a ComputeBudget priority fee', () => {
+    expect(() => validateTx(txB64(BUYER, [buyIx(), foreignIx]), BUYER, asBuy)).toThrow(/foreign program/)
+    const fee = ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10n ** 12n })
+    expect(() => validateTx(txB64(BUYER, [fee, buyIx()]), BUYER, asBuy)).toThrow(/foreign program/)
   })
-  it('rejects another fee payer', () => {
-    expect(() => validateTx(txB64(key(7), [PROGRAM_ID]), BUYER)).toThrow(/fee payer/)
+  it('rejects another fee payer or signer', () => {
+    expect(() => validateTx(txB64(key(7), [buyIx()]), BUYER, asBuy)).toThrow(/fee payer/)
+    expect(() => validateTx(txB64(BUYER, [buyIx({ signer: key(7) })]), BUYER, asBuy)).toThrow(/not signed by/)
   })
-  it('rejects an empty transaction', () => {
-    expect(() => validateTx(txB64(BUYER, []), BUYER)).toThrow(/no instructions/)
+  it('rejects an empty transaction or more than one instruction', () => {
+    expect(() => validateTx(txB64(BUYER, []), BUYER, asBuy)).toThrow(/no instructions/)
+    expect(() => validateTx(txB64(BUYER, [buyIx(), buyIx()]), BUYER, asBuy)).toThrow(/exactly one/)
+  })
+  it('rejects another Axios instruction, product, receipt or a claim delegate', () => {
+    expect(() => validateTx(txB64(BUYER, [claimIx()]), BUYER, asBuy)).toThrow(/not an Axios buy/)
+    expect(() => validateTx(txB64(BUYER, [buyIx({ product: key(5) })]), BUYER, asBuy)).toThrow(/another product/)
+    expect(() => validateTx(txB64(BUYER, [buyIx({ delegate: true })]), BUYER, asBuy)).toThrow(/claim delegate/)
+    expect(() => validateTx(txB64(BUYER, [claimIx(key(5))]), BUYER, { ix: 'claim', key: RECEIPT })).toThrow(
+      /another receipt/,
+    )
   })
 })
 
@@ -130,7 +162,7 @@ describe('tools', () => {
   })
 
   it('build_buy_tx returns the validated unsigned transaction', async () => {
-    const transaction = txB64(BUYER, [PROGRAM_ID])
+    const transaction = txB64(BUYER, [buyIx()])
     reply({ transaction, message: 'Buy CAMKIT-01' })
     const r = JSON.parse((await call('build_buy_tx', { buyer: BUYER.toBase58() })).text)
     expect(r).toMatchObject({ transaction, message: 'Buy CAMKIT-01', feePayer: BUYER.toBase58() })
@@ -141,9 +173,9 @@ describe('tools', () => {
   })
 
   it('build_buy_tx refuses a server transaction for a foreign program or fee payer', async () => {
-    reply({ transaction: txB64(BUYER, [SystemProgram.programId]) })
+    reply({ transaction: txB64(BUYER, [foreignIx]) })
     expect((await call('build_buy_tx', { buyer: BUYER.toBase58() })).text).toMatch(/foreign program/)
-    reply({ transaction: txB64(key(7), [PROGRAM_ID]) })
+    reply({ transaction: txB64(key(7), [buyIx()]) })
     expect((await call('build_buy_tx', { buyer: BUYER.toBase58() })).text).toMatch(/fee payer/)
   })
 
@@ -152,6 +184,18 @@ describe('tools', () => {
     const r = await call('build_claim_tx', { receipt: RECEIPT.toBase58(), signer: BUYER.toBase58() })
     expect(r).toMatchObject({ isError: true, text: expect.stringMatching(/no price drop yet/) })
     expect(fetchMock.mock.calls[0][0]).toBe(`https://axios.test/api/actions/claim/${RECEIPT.toBase58()}`)
+  })
+
+  it('build_claim_tx returns a validated claim on the requested receipt', async () => {
+    const transaction = txB64(BUYER, [claimIx()])
+    reply({ transaction, message: 'Claim 2.5 tUSDC' })
+    const r = await call('build_claim_tx', { receipt: RECEIPT.toBase58(), signer: BUYER.toBase58() })
+    expect(r.isError).toBe(false)
+    expect(JSON.parse(r.text)).toMatchObject({ transaction, feePayer: BUYER.toBase58() })
+    reply({ transaction: txB64(BUYER, [claimIx(key(5))]) })
+    expect((await call('build_claim_tx', { receipt: RECEIPT.toBase58(), signer: BUYER.toBase58() })).text).toMatch(
+      /another receipt/,
+    )
   })
 
   it('list_receipts computes claimable now from the price points', async () => {

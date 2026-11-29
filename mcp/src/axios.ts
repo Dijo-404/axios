@@ -1,4 +1,4 @@
-import { clusterApiUrl, ComputeBudgetProgram, Connection, PublicKey, Transaction } from '@solana/web3.js'
+import { clusterApiUrl, Connection, PublicKey, Transaction } from '@solana/web3.js'
 import { z } from 'zod'
 import {
   decodeMerchant,
@@ -11,7 +11,14 @@ import { claimableNow, maxRebate } from './rebate.js'
 
 export const PROGRAM_ID = new PublicKey('9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT')
 export const DEFAULT_PRODUCT = 'EPoNP1uz6uzpg6E4RWQmahrmyLetqe9M94VDNmivenHz' // CAMKIT-01 on devnet
-const ALLOWED_PROGRAMS = [PROGRAM_ID, ComputeBudgetProgram.programId]
+
+// Anchor discriminators (web/lib/idl/axios.json) and the account each tool pins, by its index in IDL account order.
+// buy: buyer, merchant, product, ...; claim: signer, merchant, product, vault, receipt, ...
+const EXPECTED = {
+  buy: { discriminator: [102, 6, 61, 18, 1, 218, 235, 234], keyIndex: 2, keyName: 'product' },
+  claim: { discriminator: [62, 198, 214, 193, 213, 159, 108, 210], keyIndex: 4, keyName: 'receipt' },
+} as const
+export type Expect = { ix: keyof typeof EXPECTED; key: PublicKey }
 
 export type Ctx = { api: string; connection: Pick<Connection, 'getAccountInfo' | 'getProgramAccounts'> }
 
@@ -48,33 +55,52 @@ function duration(s: number): string {
 }
 
 /**
- * Decode a base64 transaction from the Axios API and refuse it unless the agent's wallet pays the fee and every
- * instruction targets the Axios program (or ComputeBudget). The API URL is configurable, so it is not trusted.
+ * Decode a base64 transaction from the Axios API and refuse it unless the agent's wallet pays the fee and it is
+ * exactly one Axios `buy` or `claim` instruction, signed by that wallet, on the product or receipt the agent asked
+ * about. The API URL is configurable, so it is not trusted: "Axios program only" would still let it slip in
+ * set_claim_delegate, a buy of another product, or a ComputeBudget priority fee that drains the wallet's SOL.
  */
-export function validateTx(base64: string, feePayer: PublicKey): Transaction {
+export function validateTx(base64: string, wallet: PublicKey, expect: Expect): Transaction {
   // shortcut: legacy transactions only, which is what web/lib/tx.ts builds; add VersionedTransaction if that changes.
   const tx = Transaction.from(Buffer.from(base64, 'base64'))
-  if (!tx.feePayer?.equals(feePayer)) throw new Error('Refused: the transaction has another fee payer')
+  if (!tx.feePayer?.equals(wallet)) throw new Error('Refused: the transaction has another fee payer')
   if (!tx.instructions.length) throw new Error('Refused: the transaction has no instructions')
   for (const ix of tx.instructions) {
-    if (!ALLOWED_PROGRAMS.some((p) => p.equals(ix.programId))) {
+    if (!ix.programId.equals(PROGRAM_ID)) {
       throw new Error(`Refused: the transaction calls a foreign program ${ix.programId.toBase58()}`)
     }
+  }
+  if (tx.instructions.length !== 1) throw new Error('Refused: expected exactly one Axios instruction')
+  const [ix] = tx.instructions
+  const want = EXPECTED[expect.ix]
+  if (ix.data.length < 8 || want.discriminator.some((b, i) => ix.data[i] !== b)) {
+    throw new Error(`Refused: the instruction is not an Axios ${expect.ix}`)
+  }
+  if (!ix.keys[0]?.pubkey.equals(wallet) || !ix.keys[0].isSigner) {
+    throw new Error(`Refused: the ${expect.ix} is not signed by the requesting wallet`)
+  }
+  if (!ix.keys[want.keyIndex]?.pubkey.equals(expect.key)) {
+    throw new Error(`Refused: the ${expect.ix} targets another ${want.keyName}`)
+  }
+  // buy args: nonce u64, expected_price u64, claim_delegate Option<Pubkey>. The site never sets a delegate (D8).
+  if (expect.ix === 'buy' && (ix.data.length !== 25 || ix.data[24] !== 0)) {
+    throw new Error('Refused: the buy sets a claim delegate')
   }
   if (tx.signatures.some((s) => s.signature)) throw new Error('Refused: the transaction is already signed')
   return tx
 }
 
-async function requestTx(ctx: Ctx, path: string, account: PublicKey) {
+async function requestTx(ctx: Ctx, path: string, account: PublicKey, expect: Expect) {
   const res = await fetch(`${ctx.api}${path}`, {
     method: 'POST',
+    signal: AbortSignal.timeout(30_000),
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ account: account.toBase58() }),
   })
   const reply = (await res.json().catch(() => null)) as { transaction?: unknown; message?: unknown } | null
   const message = typeof reply?.message === 'string' ? reply.message : ''
   if (!res.ok || typeof reply?.transaction !== 'string') throw new Error(message || `Axios API answered ${res.status}`)
-  const tx = validateTx(reply.transaction, account)
+  const tx = validateTx(reply.transaction, account, expect)
   return {
     transaction: reply.transaction,
     encoding: 'base64',
@@ -119,11 +145,13 @@ export async function getGuarantee(ctx: Ctx, product = DEFAULT_PRODUCT) {
 }
 
 export function buildBuyTx(ctx: Ctx, buyer: string, product = DEFAULT_PRODUCT) {
-  return requestTx(ctx, `/api/pay/${new PublicKey(product).toBase58()}`, new PublicKey(buyer))
+  const key = new PublicKey(product)
+  return requestTx(ctx, `/api/pay/${key.toBase58()}`, new PublicKey(buyer), { ix: 'buy', key })
 }
 
 export function buildClaimTx(ctx: Ctx, receipt: string, signer: string) {
-  return requestTx(ctx, `/api/actions/claim/${new PublicKey(receipt).toBase58()}`, new PublicKey(signer))
+  const key = new PublicKey(receipt)
+  return requestTx(ctx, `/api/actions/claim/${key.toBase58()}`, new PublicKey(signer), { ix: 'claim', key })
 }
 
 export async function listReceipts(ctx: Ctx, owner: string) {
@@ -185,7 +213,8 @@ Trust model:
 - The program enforces the math, the cap, the window and who may claim. Price points are the trusted input:
   store points come from the merchant, oracle points from Axios's agent under an on-chain AgentPolicy floor.
 - This MCP server never holds or asks for private keys or seed phrases. It returns UNSIGNED transactions built by the
-  Axios API, after checking that your wallet is the fee payer and that every instruction calls the Axios program
-  (9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT) or ComputeBudget. Review, then sign with your own wallet.
+  Axios API, after checking that your wallet is the fee payer and the signer, and that the transaction is exactly one
+  Axios program (9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT) buy or claim instruction on the product or receipt
+  you asked about. Review, then sign with your own wallet.
 
 Tools: get_guarantee -> build_buy_tx -> (sign, send) -> list_receipts -> build_claim_tx when claimable.`
