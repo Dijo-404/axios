@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "agent": "tsx agent/market-watch/run.ts",
-    "keeper": "tsx agent/claim-keeper/index.ts"
+    "keeper": "tsx agent/claim-keeper/index.ts",
+    "eval": "tsx agent/eval/run.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",
