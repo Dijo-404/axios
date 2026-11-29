@@ -4,7 +4,7 @@ import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-tok
 import { Keypair, PublicKey, SystemProgram, Transaction, type Connection } from "@solana/web3.js";
 import idl from "./idl/axios.json";
 import type { Axios } from "./idl/axios";
-import { agentBudgetPda, agentPolicyPda, merchantPda, pricePointPda, productPda, receiptPda, vaultPda } from "./pda";
+import { agentBudgetPda, agentPolicyPda, merchantPda, pricePointPda, productPda, receiptPda, sessionPda, vaultPda } from "./pda";
 import {
   buildAttestPrice,
   buildBuy,
@@ -12,9 +12,12 @@ import {
   buildCloseReceipt,
   buildExpire,
   buildFundVault,
+  buildGrantSession,
+  buildRevokeSession,
   buildSetAgentBudget,
   buildSetClaimDelegate,
   buildSetPrice,
+  buildSetPriceSession,
   buildSetTerms,
   buildUpdateAgent,
   buildWithdrawAvailable,
@@ -186,6 +189,34 @@ describe("tx builders", () => {
       args: { maxDropBps: 1500, cooldownSecs: "60", active: false },
       keys: b58(authority, merchant, agentPolicyPda(merchant, agent, pid)[0]),
     });
+  });
+
+  it("buildGrantSession derives the session PDA from merchant + key", async () => {
+    const hot = key();
+    const r = await check(
+      buildGrantSession({ program, authority, merchant, sessionKey: hot, maxCutBps: 2000, minPrice: 10_000_000, expiresAt: 1_900_000_000, cooldownSecs: 300, maxUses: 5 }),
+      authority,
+    );
+    expect(r).toMatchObject({
+      name: "grantSession",
+      args: { sessionKey: hot.toBase58(), maxCutBps: 2000, minPrice: "10000000", expiresAt: "1900000000", cooldownSecs: "300", maxUses: 5 },
+      keys: b58(authority, merchant, sessionPda(merchant, hot, pid)[0], SystemProgram.programId),
+    });
+  });
+
+  it("buildRevokeSession", async () => {
+    const hot = key();
+    const r = await check(buildRevokeSession({ program, authority, merchant, sessionKey: hot }), authority);
+    expect(r).toMatchObject({ name: "revokeSession", keys: b58(authority, merchant, sessionPda(merchant, hot, pid)[0]) });
+  });
+
+  it("buildSetPriceSession is paid by the session key and creates the point at point_count", async () => {
+    const hot = key();
+    const r = await check(buildSetPriceSession({ program, sessionKey: hot, product, newPrice: 17_000_000 }), hot);
+    expect(r).toMatchObject({ name: "setPriceSession", args: { newPrice: "17000000" } });
+    expect(r.keys).toEqual(
+      b58(hot, merchant, sessionPda(merchant, hot, pid)[0], product, pricePointPda(product, POINT_COUNT, pid)[0], SystemProgram.programId),
+    );
   });
 
   it("buildSetAgentBudget derives the budget PDA from the policy", async () => {

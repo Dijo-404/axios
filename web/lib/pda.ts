@@ -79,6 +79,15 @@ export function agentPolicyPda(
   return PublicKey.findProgramAddressSync([seed("agent"), merchant.toBuffer(), agent.toBuffer()], id);
 }
 
+/** PriceSession `["session", merchant PDA, session_key]`: a hot key's bounded set_price right. */
+export function sessionPda(
+  merchant: PublicKey,
+  sessionKey: PublicKey,
+  id: PublicKey = programId(),
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync([seed("session"), merchant.toBuffer(), sessionKey.toBuffer()], id);
+}
+
 /** `policy` is the AgentPolicy PDA. Empty until the merchant calls set_agent_budget. */
 export function agentBudgetPda(policy: PublicKey, id: PublicKey = programId()): [PublicKey, number] {
   return PublicKey.findProgramAddressSync([seed("budget"), policy.toBuffer()], id);

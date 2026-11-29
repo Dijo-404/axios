@@ -12,6 +12,7 @@ import { lastClaimSigners } from "@/components/merchant/logic";
 import { PriceControls } from "@/components/merchant/PriceControls";
 import { PriceHistory } from "@/components/merchant/PriceHistory";
 import { ReceiptsTable } from "@/components/merchant/ReceiptsTable";
+import { SessionKeys } from "@/components/merchant/SessionKeys";
 import { StatCards } from "@/components/merchant/StatCards";
 import { KeyLink, Note } from "@/components/merchant/ui";
 import { VaultControls } from "@/components/merchant/VaultControls";
@@ -151,6 +152,9 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         />
         <DemoWindowToggle program={program} product={product} account={productAcc} signer={signer} />
         <VaultControls program={program} merchant={merchant} available={available} signer={signer} />
+      </div>
+      <div className="mt-4">
+        <SessionKeys program={program} merchant={merchant} signer={signer} />
       </div>
       <div className="mt-4">
         <VoicePanel />

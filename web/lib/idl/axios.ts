@@ -735,6 +735,112 @@ export type Axios = {
       ]
     },
     {
+      "name": "grantSession",
+      "discriminator": [
+        205,
+        196,
+        56,
+        227,
+        18,
+        85,
+        212,
+        61
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "merchant"
+          ]
+        },
+        {
+          "name": "merchant",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant.authority",
+                "account": "merchant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "session",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant"
+              },
+              {
+                "kind": "arg",
+                "path": "sessionKey"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "sessionKey",
+          "type": "pubkey"
+        },
+        {
+          "name": "maxCutBps",
+          "type": "u16"
+        },
+        {
+          "name": "minPrice",
+          "type": "u64"
+        },
+        {
+          "name": "expiresAt",
+          "type": "i64"
+        },
+        {
+          "name": "cooldownSecs",
+          "type": "i64"
+        },
+        {
+          "name": "maxUses",
+          "type": "u32"
+        }
+      ]
+    },
+    {
       "name": "initializeMerchant",
       "discriminator": [
         7,
@@ -1051,6 +1157,61 @@ export type Axios = {
       ]
     },
     {
+      "name": "revokeSession",
+      "discriminator": [
+        86,
+        92,
+        198,
+        120,
+        144,
+        2,
+        7,
+        194
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "merchant"
+          ]
+        },
+        {
+          "name": "merchant",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant.authority",
+                "account": "merchant"
+              }
+            ]
+          },
+          "relations": [
+            "session"
+          ]
+        },
+        {
+          "name": "session",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "setAgentBudget",
       "discriminator": [
         77,
@@ -1271,6 +1432,127 @@ export type Axios = {
           "relations": [
             "product"
           ]
+        },
+        {
+          "name": "product",
+          "writable": true
+        },
+        {
+          "name": "point",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  105,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "product"
+              },
+              {
+                "kind": "account",
+                "path": "product.pointCount",
+                "account": "product"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "newPrice",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "setPriceSession",
+      "discriminator": [
+        14,
+        88,
+        246,
+        127,
+        166,
+        200,
+        139,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "sessionKey",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "session"
+          ]
+        },
+        {
+          "name": "merchant",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant.authority",
+                "account": "merchant"
+              }
+            ]
+          },
+          "relations": [
+            "session",
+            "product"
+          ]
+        },
+        {
+          "name": "session",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant"
+              },
+              {
+                "kind": "account",
+                "path": "sessionKey"
+              }
+            ]
+          }
         },
         {
           "name": "product",
@@ -1600,6 +1882,19 @@ export type Axios = {
       ]
     },
     {
+      "name": "priceSession",
+      "discriminator": [
+        66,
+        236,
+        22,
+        222,
+        27,
+        242,
+        181,
+        34
+      ]
+    },
+    {
       "name": "product",
       "discriminator": [
         102,
@@ -1871,6 +2166,36 @@ export type Axios = {
       "code": 6019,
       "name": "dailyAttestLimit",
       "msg": "Agent daily attestation limit reached"
+    },
+    {
+      "code": 6020,
+      "name": "sessionInactive",
+      "msg": "Price session is revoked"
+    },
+    {
+      "code": 6021,
+      "name": "sessionExpired",
+      "msg": "Price session has expired"
+    },
+    {
+      "code": 6022,
+      "name": "sessionBelowFloor",
+      "msg": "Price is below the session floor"
+    },
+    {
+      "code": 6023,
+      "name": "sessionCooldown",
+      "msg": "Price session cooldown has not elapsed"
+    },
+    {
+      "code": 6024,
+      "name": "sessionUsesExhausted",
+      "msg": "Price session uses exhausted"
+    },
+    {
+      "code": 6025,
+      "name": "sessionCannotRaise",
+      "msg": "A price session can only cut the price"
     }
   ],
   "types": [
@@ -2233,6 +2558,73 @@ export type Axios = {
                 32
               ]
             }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "priceSession",
+      "docs": [
+        "Seeds `[\"session\", merchant, session_key]`, 116 bytes. A hot key allowed bounded price changes."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "merchant",
+            "type": "pubkey"
+          },
+          {
+            "name": "sessionKey",
+            "type": "pubkey"
+          },
+          {
+            "name": "maxCutBps",
+            "docs": [
+              "Max cut per call, relative to the product's current price."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "minPrice",
+            "docs": [
+              "Absolute floor for any price the session sets."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "i64"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "uses",
+            "type": "u32"
+          },
+          {
+            "name": "cooldownSecs",
+            "docs": [
+              "Min seconds between session price changes."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "lastSetTs",
+            "type": "i64"
+          },
+          {
+            "name": "maxUses",
+            "docs": [
+              "Lifetime cap on `uses`; 0 = unlimited."
+            ],
+            "type": "u32"
           },
           {
             "name": "bump",
@@ -2697,6 +3089,11 @@ export type Axios = {
       "name": "receiptSeed",
       "type": "bytes",
       "value": "[114, 101, 99, 101, 105, 112, 116]"
+    },
+    {
+      "name": "sessionSeed",
+      "type": "bytes",
+      "value": "[115, 101, 115, 115, 105, 111, 110]"
     },
     {
       "name": "vaultSeed",

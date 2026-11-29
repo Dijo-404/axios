@@ -2,7 +2,7 @@ import { BN, type Program } from "@anchor-lang/core";
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { PublicKey, SystemProgram, Transaction, type TransactionInstruction } from "@solana/web3.js";
 import type { Axios } from "./idl/axios";
-import { agentBudgetPda, agentPolicyPda, pricePointPda, receiptPda } from "./pda";
+import { agentBudgetPda, agentPolicyPda, pricePointPda, receiptPda, sessionPda } from "./pda";
 
 export type U64 = bigint | number | BN;
 type P = Program<Axios>;
@@ -243,6 +243,69 @@ export async function buildUpdateAgent(p: {
     })
     .instruction();
   return toTx(program, authority, ix);
+}
+
+/** Merchant authority (a wallet or a Squads vault) grants `sessionKey` bounded price changes. */
+export async function buildGrantSession(p: {
+  program: P;
+  authority: PublicKey;
+  merchant: PublicKey;
+  sessionKey: PublicKey;
+  maxCutBps: number;
+  minPrice: U64;
+  expiresAt: U64;
+  cooldownSecs: U64;
+  /** 0 = unlimited. */
+  maxUses: number;
+}): Promise<Transaction> {
+  const { program, authority, merchant, sessionKey } = p;
+  const ix = program.methods
+    .grantSession(sessionKey, p.maxCutBps, bn(p.minPrice), bn(p.expiresAt), bn(p.cooldownSecs), p.maxUses)
+    .accountsStrict({
+      authority,
+      merchant,
+      session: sessionPda(merchant, sessionKey, program.programId)[0],
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction();
+  return toTx(program, authority, ix);
+}
+
+export async function buildRevokeSession(p: {
+  program: P;
+  authority: PublicKey;
+  merchant: PublicKey;
+  sessionKey: PublicKey;
+}): Promise<Transaction> {
+  const { program, authority, merchant } = p;
+  const ix = program.methods
+    .revokeSession()
+    .accountsStrict({ authority, merchant, session: sessionPda(merchant, p.sessionKey, program.programId)[0] })
+    .instruction();
+  return toTx(program, authority, ix);
+}
+
+/** Signed and paid by the session key; same PricePoint and PriceSet event as set_price. */
+export async function buildSetPriceSession(p: {
+  program: P;
+  sessionKey: PublicKey;
+  product: PublicKey;
+  newPrice: U64;
+}): Promise<Transaction> {
+  const { program, sessionKey, product } = p;
+  const prod = await program.account.product.fetch(product, "confirmed");
+  const ix = program.methods
+    .setPriceSession(bn(p.newPrice))
+    .accountsStrict({
+      sessionKey,
+      merchant: prod.merchant,
+      session: sessionPda(prod.merchant, sessionKey, program.programId)[0],
+      product,
+      point: pricePointPda(product, big(prod.pointCount), program.programId)[0],
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction();
+  return toTx(program, sessionKey, ix);
 }
 
 /** Merchant-only: create or update the agent's on-chain exposure cap (AgentBudget). */

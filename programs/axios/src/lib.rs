@@ -100,4 +100,32 @@ pub mod axios {
     pub fn close_receipt(ctx: Context<CloseReceipt>) -> Result<()> {
         instructions::close_receipt::handler(ctx)
     }
+
+    pub fn grant_session(
+        ctx: Context<GrantSession>,
+        session_key: Pubkey,
+        max_cut_bps: u16,
+        min_price: u64,
+        expires_at: i64,
+        cooldown_secs: i64,
+        max_uses: u32,
+    ) -> Result<()> {
+        instructions::set_price_session::grant_handler(
+            ctx,
+            session_key,
+            max_cut_bps,
+            min_price,
+            expires_at,
+            cooldown_secs,
+            max_uses,
+        )
+    }
+
+    pub fn revoke_session(ctx: Context<RevokeSession>) -> Result<()> {
+        instructions::set_price_session::revoke_handler(ctx)
+    }
+
+    pub fn set_price_session(ctx: Context<SetPriceSession>, new_price: u64) -> Result<()> {
+        instructions::set_price_session::set_price_handler(ctx, new_price)
+    }
 }

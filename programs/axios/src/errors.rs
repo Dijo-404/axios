@@ -43,4 +43,16 @@ pub enum AxiosError {
     ExposureCapExceeded,
     #[msg("Agent daily attestation limit reached")]
     DailyAttestLimit,
+    #[msg("Price session is revoked")]
+    SessionInactive,
+    #[msg("Price session has expired")]
+    SessionExpired,
+    #[msg("Price is below the session floor")]
+    SessionBelowFloor,
+    #[msg("Price session cooldown has not elapsed")]
+    SessionCooldown,
+    #[msg("Price session uses exhausted")]
+    SessionUsesExhausted,
+    #[msg("A price session can only cut the price")]
+    SessionCannotRaise,
 }

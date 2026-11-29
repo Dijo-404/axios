@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BN } from "@anchor-lang/core";
 import { Keypair } from "@solana/web3.js";
 import {
+  cutBps,
   evidenceHex,
   lastClaimSigners,
   positiveAmount,
@@ -74,5 +75,17 @@ describe("roleOf", () => {
     const k = keeper.toBase58();
     expect(roleOf(k, [["Claim Keeper", k], ["buyer", k]])).toBe("Claim Keeper");
     expect(roleOf(k, [["merchant", null], ["buyer", buyer.toBase58()]])).toBeNull();
+  });
+});
+
+describe("cutBps", () => {
+  it("maps percent to bps and rejects out-of-range text", () => {
+    expect(cutBps("10")).toBe(1000);
+    expect(cutBps("12.5")).toBe(1250);
+    expect(cutBps("100")).toBe(10_000);
+    expect(cutBps("")).toBeNull();
+    expect(cutBps("-1")).toBeNull();
+    expect(cutBps("101")).toBeNull();
+    expect(cutBps("abc")).toBeNull();
   });
 });
