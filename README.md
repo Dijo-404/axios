@@ -387,6 +387,17 @@ The program tests are Rust, on the in-process LiteSVM harness, so no validator i
 The program id is the same on localnet and devnet: `9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT`. Never run `anchor keys sync`.
 </details>
 
+## Future scope
+
+These close the trust assumptions that remain. Each one needs a program change or new infrastructure, so none ships in this build.
+
+| Next step | What it removes | Design |
+| --- | --- | --- |
+| **zkTLS or TLSNotary price proofs** | Trust in Market Watch's reading of the store's other channels | The agent fetches the store's own listing through a zkTLS session (for example Reclaim or TLSNotary). The proof that the store's server served price P for SKU S is posted with `attest_price`, and the program, or a verifier it trusts, checks it. An attestation then needs no trust in the agent; the LLM only decides whether the item matches. |
+| **On-chain exposure cap in `AgentPolicy`** | Off-chain-only spending limits | Add `max_exposure` and a rolling `exposure_used` to `AgentPolicy`. `attest_price` computes the rebate the new point unlocks across open receipts and fails above the cap. Today the floor and cooldown are on-chain, while the exposure budget is plain code. |
+| **Squads multisig or session keys for the merchant** | One hot key controlling prices and the vault | Add a `set_authority` instruction so the merchant authority can move to a Squads vault. Price cuts above a threshold then need M-of-N approval. Alternatively, a scoped session key may only call `set_price` within a band. |
+| **Claim Keeper on a scheduler** | A local process that must stay online | Run each sweep as an on-chain task (for example Tuk Tuk, scheduled per receipt deadline), or as a scheduled serverless job. The program already limits the keeper to paying the buyer, so the scheduler needs no extra trust. |
+
 ## Repo map
 
 | Part | Where |
