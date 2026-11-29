@@ -18,6 +18,7 @@ import { useSeeker } from '@/features/seeker'
 import { formatTusdc, shortKey } from '@/lib/format'
 import type { SeekerStatus } from '@/lib/seeker'
 import { formatError } from '@/utils/format-error'
+import { accountKey } from '@/lib/wallet'
 
 /** Cream page with the brand row on top; `onRefresh` turns on pull-to-refresh. */
 export function Screen({
@@ -122,7 +123,7 @@ function WalletChip() {
       connect().catch((e) => Alert.alert('Wallet not connected', formatError(e)))
       return
     }
-    Alert.alert('Wallet', [account.address.toBase58(), seekerLine(seeker)].filter(Boolean).join('\n\n'), [
+    Alert.alert('Wallet', [accountKey(account)?.toBase58(), seekerLine(seeker)].filter(Boolean).join('\n\n'), [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Disconnect', style: 'destructive', onPress: () => void disconnect() },
     ])
@@ -131,12 +132,12 @@ function WalletChip() {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={account ? `Wallet ${account.address.toBase58()}, tap to disconnect` : 'Connect wallet'}
+      accessibilityLabel={account ? `Wallet ${accountKey(account)?.toBase58() ?? ''}, tap to disconnect` : 'Connect wallet'}
       android_ripple={{ color: 'rgba(255,255,255,0.2)', borderless: false }}
       style={s.walletChip}
     >
       <Text style={[s.walletText, account && { fontFamily: font.mono }]}>
-        {account ? shortKey(account.address) : 'Connect'}
+        {account ? shortKey(accountKey(account) ?? account.address) : 'Connect'}
       </Text>
     </Pressable>
   )
