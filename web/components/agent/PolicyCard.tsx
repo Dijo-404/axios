@@ -75,8 +75,8 @@ export function PolicyCard({
   return (
     <>
       <p className="mb-4 text-sm text-body">
-        The Solana program checks these on every agent write: max price drop, cooldown between attests, and the exposure
-        cap. Revoke switches the agent off at once.
+        The Solana program checks these on every agent attest: max price drop, cooldown between attests, and the exposure
+        cap if one is set. Revoke switches the agent off at once.
       </p>
       <DataTable caption="Agent policies">
         <thead>
@@ -132,8 +132,8 @@ export function PolicyCard({
       <div className="mt-6 border-t border-hairline pt-5">
         <h3 className="font-display text-lg font-medium tracking-[-0.02em]">Exposure cap</h3>
         <p className="mt-1 text-sm text-body">
-          The most rebate money the agent can ever unlock. Enforced by the Solana program, so even a leaked agent key
-          can&apos;t exceed it.
+          Limits the outstanding rebate money an agent attest can unlock. The Solana program refuses an attest while
+          Reserved is above the cap, so even a leaked agent key can&apos;t unlock more.
         </p>
         {budgets.length > 0 && budgets.some((b) => !b) && (
           <p className="mt-2 text-sm text-muted">No cap set: the agent is limited only by its floor and cooldown.</p>
@@ -218,7 +218,7 @@ function BudgetForm({
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
         <Field
           label="Max reserved (tUSDC)"
-          hint="The agent stops attesting once open rebates reach this."
+          hint="The agent can't attest while Reserved is above this."
           error={maxReserved.trim() && reserved === null ? "Enter an amount above 0. Use Revoke to switch the agent off." : null}
         >
           <input

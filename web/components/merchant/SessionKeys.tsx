@@ -72,12 +72,12 @@ export function SessionKeys({
       <p className="text-sm text-body">Let a phone or bot cut prices within limits you set, so your main key stays offline.</p>
       <p className="mt-1 text-sm text-muted">
         A session key can only lower the price: by at most the max cut per change, never below the floor, once per
-        cooldown, until it expires or you revoke it.
+        cooldown, up to the max uses, until it expires or you revoke it.
       </p>
       <ul className="mt-4 flex flex-col divide-y divide-hairline border-y border-hairline">
         {live.length === 0 && (
           <li className="py-3 text-sm text-muted">
-            {sessions.data ? "No sessions yet. Grant one below to let a phone or bot cut prices." : "Loading…"}
+            {sessions.data ? "No active sessions. Grant one below to let a phone or bot cut prices." : "Loading…"}
           </li>
         )}
         {live.map(({ account: s }) => (
@@ -113,7 +113,7 @@ export function SessionKeys({
           );
         }}
       >
-        <Field label="Session public key" hint="The phone or bot's address. It never holds your funds." error={errKey} className="sm:col-span-2">
+        <Field label="Session public key" hint="The phone or bot's address. It can't move your funds." error={errKey} className="sm:col-span-2">
           <input className={`${INPUT} font-mono text-[13px]`} placeholder="e.g. 7FhA…at9R" value={key} onChange={(e) => setKey(e.target.value)} />
         </Field>
         <Field label="Max cut per change (%)" hint="Biggest single price drop allowed." error={errCut}>
