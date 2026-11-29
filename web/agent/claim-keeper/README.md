@@ -15,7 +15,7 @@ A deterministic keeper with no LLM. It claims rebates on receipts that name it a
 {"keeper":"…","merchant":"…","paused":false,"checked":3,"claimed":[{"receipt":"…","buyer":"…","tusdc":"4.00","pointIndex":"2","signature":"…"}],"skipped":[{"receipt":"…","buyer":"…","reason":"receipt is settled"}],"errors":[]}
 ```
 
-It exits 0 even when a claim or an RPC call fails, because those show up in `skipped` and `errors`. It exits 1 only on a config error, such as a missing variable or a keypair that does not match `NEXT_PUBLIC_KEEPER_PUBKEY`.
+It exits 0 when a claim or a sweep RPC call fails, because those show up in `skipped` and `errors`. It exits 1 on a config error, such as a missing variable or a keypair that does not match `NEXT_PUBLIC_KEEPER_PUBKEY`, and when the startup reads (merchant account, keeper balance) fail.
 
 ## Turn on the schedule
 
@@ -25,7 +25,7 @@ The workflow keeps the public devnet values as plain `env`. The keeper key is th
 gh secret set CLAIM_KEEPER_KEYPAIR   # paste the base58 secret key, the same value as in web/.env.local
 ```
 
-Without the secret, the job logs a notice and exits 0, so forks do not fail every 5 minutes. A concurrency group stops two sweeps from running at once. GitHub can delay scheduled runs at busy times, so the 5-minute cadence is a best effort. A receipt's claim period (deadline plus grace) must be longer than that delay.
+Without the secret, the job logs a notice and exits 0, so forks do not fail every 5 minutes. A concurrency group stops two sweeps from running at once. GitHub can delay scheduled runs at busy times, so the 5-minute cadence is a best effort. A drop near the end of the window can be claimed only until `deadline_ts + claim_grace_secs`, so the merchant's grace period must be longer than the gap between runs. The devnet demo uses a 30 s grace, so for the demo run the local process, which claims within seconds. The schedule suits merchants with a grace period of an hour or more.
 
 ## Trust model
 
