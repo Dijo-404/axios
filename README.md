@@ -23,7 +23,7 @@
   <a href="https://axios-xi-seven.vercel.app/shop">shop</a> ·
   <a href="https://axios-xi-seven.vercel.app/merchant">merchant dashboard</a> ·
   <a href="https://axios-xi-seven.vercel.app/agent">Market Watch</a> ·
-  <a href="https://github.com/Dijo-404/axios/releases/tag/seeker-v1.1.0">Android APK</a> ·
+  <a href="https://github.com/Dijo-404/axios/releases/tag/seeker-v1.2.0">Android APK</a> ·
   <a href="https://explorer.solana.com/address/9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT?cluster=devnet">program on Explorer</a>
 </p>
 
@@ -57,7 +57,7 @@ No install, no wallet:
 
 To buy, you need devnet SOL and tUSDC. tUSDC has no public faucet, because only this project holds its mint authority. For a full buy and claim on your own machine, use localnet: `pnpm localnet` (see [Run it from source](#run-it-from-source)).
 
-Last verified 29 Nov 2026: 63 program tests and 247 web tests pass (4 more web tests skip without a localnet and an LLM key), plus 43 mobile and 14 MCP tests. The matcher eval scores 32/32, including 10/10 prompt-injection cases ([report](docs/evals/market-watch.md)).
+Last verified 29 Nov 2026: 83 program tests and 262 web tests pass (4 more web tests skip without a localnet and an LLM key), plus 46 mobile and 14 MCP tests. The matcher eval scores 32/32, including 10/10 prompt-injection cases ([report](docs/evals/market-watch.md)).
 
 **Built during the hackathon.** Everything here was built during the Dev3pack Global Hackathon (Nov 2026). That covers the Anchor program and its tests, the Next.js app, the Blink and Solana Pay routes, both agents, the voice console, the Android app, the scripts and CI. The first commit is [`edf3466`](https://github.com/Dijo-404/axios/commit/edf3466), and the full history is on `main`.
 
@@ -115,8 +115,24 @@ The only LLM step is a same-item judgment, and nothing it says can move money on
 | Second opinion | [`guards.ts`](web/agent/market-watch/guards.ts), [`match.ts`](web/agent/market-watch/match.ts) | A binding attestation also needs an independent judgment: a different model (`claude-sonnet-5-5`), an auditor prompt and reordered inputs. If it disagrees, errors or times out, the run drops to a proposal |
 | Exposure circuit breaker | [`guards.ts`](web/agent/market-watch/guards.ts) | No attest or proposal whose rebate cost exceeds `MAX_EXPOSURE_SHARE` (default 50%) of the vault's free balance, or an optional per-run budget. If the balance can't be read, it refuses |
 | On-chain `AgentPolicy` | [`attest_price.rs`](programs/axios/src/instructions/attest_price.rs) | The program refuses an attestation below the floor, inside the cooldown or after revocation, whatever the code above did |
+| On-chain exposure cap (`AgentBudget`) | [`attest_price.rs`](programs/axios/src/instructions/attest_price.rs) | The merchant sets `set_agent_budget`: the program refuses any attestation while outstanding reserved rebates exceed the cap, or once the day's attestation quota is used. A leaked agent key can't go past it. The budget PDA is a required account, so a client can't leave it out |
 
 Every run records a guardrail trace (each check with pass, fail or skip and the reason) in the run log, and `/agent` shows it in a **Guardrails** panel.
+
+### Merchant keys: session keys and a cold authority
+
+The merchant authority can stay cold. A new merchant can even use a Squads vault, because the program only needs that authority to sign. The authority grants a **session key** (a phone, a bot or the voice console) a `PriceSession` with these limits:
+- a maximum cut per change;
+- an absolute price floor;
+- a cooldown between cuts;
+- a maximum number of uses;
+- an expiry.
+
+A session key can only lower the price, and the authority can revoke it at any time. A session cut writes the same `PricePoint` as `set_price`, so buyers' rebates and claims work the same way. The Android app v1.2.0 can act as a session key: a merchant who granted the phone's wallet a session cuts the price from the phone through Mobile Wallet Adapter. Code: [`set_price_session.rs`](programs/axios/src/instructions/set_price_session.rs) · [`SessionKeys.tsx`](web/components/merchant/SessionKeys.tsx)
+
+### Claim Keeper on a schedule
+
+Besides the local process, a GitHub Actions workflow ([`claim-keeper.yml`](.github/workflows/claim-keeper.yml)) runs `pnpm --filter web keeper --once` every 5 minutes. Each run is one full sweep with the same rules as the local process: only receipts that name the keeper, only this merchant, and payment only to the buyer. It prints a JSON summary. GitHub can delay scheduled runs, and the demo merchant's claim grace is 30 s, so for the demo the local websocket process stays the real-time path.
 
 ### Matcher evals
 
@@ -170,7 +186,7 @@ The requirements below are each track's qualification requirements from the Dev3
 
 ### Solana Best App Overall
 
-- [x] A unique Rust program deployed to devnet: [`9kNqDvSt…DeWT`](https://explorer.solana.com/address/9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT?cluster=devnet), Anchor 1.2.2, 14 instructions, 63 tests.
+- [x] A unique Rust program deployed to devnet: [`9kNqDvSt…DeWT`](https://explorer.solana.com/address/9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT?cluster=devnet), Anchor 1.2.2, 18 instructions, 83 tests.
 - [x] Contract addresses in the README: [Devnet deployment](#devnet-deployment).
 - [x] A public repo with a README and setup steps: [Run it from source](#run-it-from-source).
 - [x] A demo video under 3:00: [1:53](https://youtu.be/aB45yMEcIW4).
@@ -226,7 +242,7 @@ Code: [`tts.ts`](web/lib/voice/tts.ts) · [`speak/route.ts`](web/app/api/voice/s
 ### Solana Mobile Seeker
 
 - [x] An Android app with Mobile Wallet Adapter, scaffolded from the official `expo-web3js-minimal` template: [`mobile/`](mobile/).
-- [x] A signed APK: [`axios-seeker.apk` v1.1.0](https://github.com/Dijo-404/axios/releases/download/seeker-v1.1.0/axios-seeker.apk). It is signed with the app's own release key, which the site's [`assetlinks.json`](https://axios-xi-seven.vercel.app/.well-known/assetlinks.json) lists.
+- [x] A signed APK: [`axios-seeker-v1.2.0.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.2.0/axios-seeker-v1.2.0.apk). It is signed with the app's own release key, which the site's [`assetlinks.json`](https://axios-xi-seven.vercel.app/.well-known/assetlinks.json) lists.
 - [x] A phone clip of the wallet flow: [1:05 on a real phone](https://youtu.be/ktNfiwRnIEk). It shows Connect, Phantom's confirm sheet, a confirmed devnet buy, My receipts, merchant mode and the Seeker check.
 - [x] Bonus, SKR and the Seeker Genesis Token. The wallet sheet checks for a Seeker Genesis Token with `@solana-mobile/skr-genesis-token`, plus the documented mint-authority check, and shows a Seeker badge and the SKR balance ([`lib/seeker.ts`](mobile/lib/seeker.ts)).
 
@@ -277,10 +293,13 @@ The merchant dashboard read 200 / 12 / 188 / 0 (vault / reserved / available / t
 | Solana Pay | **Live** | The transaction-request route `/api/pay/[product]` serves the QR on `/shop`. The Android app's Buy uses the same route and was confirmed on devnet from a phone on 29 Nov. A scan by a wallet's own QR scanner was not tested |
 | Blinks | **Built, spec-checked** | `/actions.json` maps `/claim/*` to `/api/actions/claim/*`. GET returns the action with CORS, `X-Action-Version: 2.4` and the devnet `X-Blockchain-Ids`, and OPTIONS returns 200 (checked 29 Nov). dial.to was down (503) during the check, so unfurling in a Blink client is not verified |
 | Pay with Pollar | **Live** | Verified 29 Nov in Chrome with Phantom: Pollar sign-in, then a devnet [`buy` signed through Pollar](https://explorer.solana.com/tx/QCHNoyPHDrJ5B5EgZqeDDu16xEGGZ1dAHrgpiD92syYNMedYstsNZC7GUzjmojcPbf6GvreCtnsKcBmyvyCBcWB?cluster=devnet) |
-| Android app | **Live APK** | v1.1.0 on a moto g32 with Phantom, 29 Nov: role picker, MWA connect, a confirmed devnet buy, My receipts, Scan to pay, read-only merchant mode and the Seeker check. A claim from the phone was not tested |
+| Android app | **Live APK** | v1.2.0 adds the phone as a merchant session key (not yet tested on a device). v1.1.0 on a moto g32 with Phantom, 29 Nov: role picker, MWA connect, a confirmed devnet buy, My receipts, Scan to pay, read-only merchant mode and the Seeker check. A claim from the phone was not tested |
 | Agent guardrails | **Live** | Injection scan, second opinion (Sonnet), exposure circuit breaker and a per-run trace on `/agent`. 247 web tests pass |
 | Matcher evals | **Verified** | 32/32 on 29 Nov, including 10/10 prompt injections ([report](docs/evals/market-watch.md)) |
 | MCP server | **Built, smoke-tested** | `get_guarantee`, `build_buy_tx` and `list_receipts` ran against the live site, and nothing was signed. `build_claim_tx` is covered by mocked tests only |
+| On-chain exposure cap | **Deployed** | Program upgraded on devnet 29 Nov (`jYLyMDZh…`, the deployed bytes match the reviewed build). 6 program tests. Setting a cap from `/agent` needs the merchant wallet and hasn't been done on devnet yet |
+| Session keys | **Deployed** | Grant, cut, cooldown, use limit, expiry and revoke are covered by 14 program tests. A grant and a session cut haven't been done on devnet yet |
+| Scheduled Claim Keeper | **Live** | GitHub Actions every 5 minutes. A run with the real keeper key swept the merchant's receipts with no errors |
 | Seeker Genesis Token badge | **Built** | It reads mainnet. The test wallet has no SGT, so the phone showed "Not a Seeker". The badge is cosmetic and never gates money |
 | Network and token | **Devnet only** | A custom 6-decimal tUSDC on Solana devnet, not official USDC or mainnet |
 | The LLM never signs or moves money | **Verified** | The model gets three read-only tools (`get_product`, `get_price_history`, `get_exposure`) and no key. Plain-code `decide()` picks the action, and only `attest()` signs, with the agent key, inside `AgentPolicy`. The matcher and policy tests pass (45, 29 Nov) |
@@ -330,7 +349,7 @@ Every `/api/voice/*` call needs a session message signed by the merchant wallet.
 
 <p align="center"><img src="docs/media/readme/phone.gif" width="300" alt="Axios on Android: Buy, Phantom confirms, My receipts"></p>
 
-**Install.** Download [`axios-seeker.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.1.0/axios-seeker.apk) (v1.1.0, [release page](https://github.com/Dijo-404/axios/releases/tag/seeker-v1.1.0)).
+**Install.** Download [`axios-seeker.apk`](https://github.com/Dijo-404/axios/releases/download/seeker-v1.2.0/axios-seeker-v1.2.0.apk) (v1.1.0, [release page](https://github.com/Dijo-404/axios/releases/tag/seeker-v1.2.0)).
 
 1. Switch your phone wallet (for example Phantom) to Solana devnet and give it devnet SOL. A purchase also needs tUSDC ([mobile/README.md](mobile/README.md#devnet-setup)).
 2. Open the APK on the phone and allow installs from that source, or run `adb install axios-seeker.apk`.
@@ -446,14 +465,13 @@ The program id is the same on localnet and devnet: `9kNqDvStLdsQFWhFXwky84U4Dz53
 
 ## Future scope
 
-These close the trust assumptions that remain. Each one needs a program change or new infrastructure, so none ships in this build.
+Built today and no longer future: the on-chain exposure cap, merchant session keys and a scheduled Claim Keeper (see [Agent safety, evals and MCP](#agent-safety-evals-and-mcp)). What remains:
 
 | Next step | What it removes | Design |
 | --- | --- | --- |
-| **zkTLS or TLSNotary price proofs** | Trust in Market Watch's reading of the store's other channels | The agent fetches the store's own listing through a zkTLS session (for example Reclaim or TLSNotary). The proof that the store's server served price P for SKU S is posted with `attest_price`, and the program, or a verifier it trusts, checks it. An attestation then needs no trust in the agent; the LLM only decides whether the item matches. |
-| **On-chain exposure cap in `AgentPolicy`** | Off-chain-only spending limits | Add `max_exposure` and a rolling `exposure_used` to `AgentPolicy`. `attest_price` computes the rebate the new point unlocks across open receipts and fails above the cap. Today the floor and cooldown are on-chain, while the exposure budget is plain code. |
-| **Squads multisig or session keys for the merchant** | One hot key controlling prices and the vault | Add a `set_authority` instruction so the merchant authority can move to a Squads vault. Price cuts above a threshold then need M-of-N approval. Alternatively, a scoped session key may only call `set_price` within a band. |
-| **Claim Keeper on a scheduler** | A local process that must stay online | Run each sweep as an on-chain task (for example Tuk Tuk, scheduled per receipt deadline), or as a scheduled serverless job. The program already limits the keeper to paying the buyer, so the scheduler needs no extra trust. |
+| **zkTLS or TLSNotary price proofs** | Trust in Market Watch's reading of the store's other channels | The agent fetches the store's own listing through a zkTLS session (for example Reclaim or TLSNotary). The proof that the store's server served price P for SKU S is posted with `attest_price`, and the program checks the attestor signatures (secp256k1), the attestor allowlist, freshness and the domain. An attestation then needs no trust in the agent; the LLM only decides whether the item matches. |
+| **Squads for an existing merchant** | Moving today's hot authority to a multisig | The Merchant PDA is seeded by its authority, so moving an existing merchant to a Squads vault needs a migration instruction. New merchants can already start with a Squads vault. |
+| **On-chain per-deadline scheduling** | GitHub's scheduler delay | Schedule each receipt's final claim as an on-chain task (for example Tuk Tuk) at its deadline, instead of a 5-minute sweep. |
 
 ## Repo map
 
@@ -467,7 +485,7 @@ These close the trust assumptions that remain. Each one needs a program change o
 | Matcher evals and report | [`web/agent/eval`](web/agent/eval), [`docs/evals`](docs/evals) |
 | MCP server for AI agents | [`mcp`](mcp) |
 | Voice console | [`web/components/voice`](web/components/voice), [`web/app/api/voice`](web/app/api/voice), [`web/lib/voice`](web/lib/voice) |
-| Android app (Expo, MWA, SGT) | [`mobile`](mobile) |
+| Android app (Expo, MWA, SGT, session key) | [`mobile`](mobile) |
 | Setup, demo prep and evidence scripts | [`scripts`](scripts) |
 | Supabase schema | [`supabase/migrations`](supabase/migrations) |
 | Spec, threat model and decisions | [`docs/AXIOS.md`](docs/AXIOS.md) |
