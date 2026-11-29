@@ -78,3 +78,8 @@ export function agentPolicyPda(
 ): [PublicKey, number] {
   return PublicKey.findProgramAddressSync([seed("agent"), merchant.toBuffer(), agent.toBuffer()], id);
 }
+
+/** `policy` is the AgentPolicy PDA. Empty until the merchant calls set_agent_budget. */
+export function agentBudgetPda(policy: PublicKey, id: PublicKey = programId()): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync([seed("budget"), policy.toBuffer()], id);
+}

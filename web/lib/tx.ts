@@ -2,7 +2,7 @@ import { BN, type Program } from "@anchor-lang/core";
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { PublicKey, SystemProgram, Transaction, type TransactionInstruction } from "@solana/web3.js";
 import type { Axios } from "./idl/axios";
-import { agentPolicyPda, pricePointPda, receiptPda } from "./pda";
+import { agentBudgetPda, agentPolicyPda, pricePointPda, receiptPda } from "./pda";
 
 export type U64 = bigint | number | BN;
 type P = Program<Axios>;
@@ -208,13 +208,15 @@ export async function buildAttestPrice(p: {
   const { program, agent, product } = p;
   if (p.evidence.length !== 32) throw new Error(`buildAttestPrice: evidence must be 32 bytes, got ${p.evidence.length}`);
   const prod = await program.account.product.fetch(product, "confirmed");
+  const policy = agentPolicyPda(prod.merchant, agent, program.programId)[0];
   const ix = program.methods
     .attestPrice(bn(p.observed), Array.from(p.evidence))
     .accountsStrict({
       agent,
       merchant: prod.merchant,
       product,
-      policy: agentPolicyPda(prod.merchant, agent, program.programId)[0],
+      policy,
+      agentBudget: agentBudgetPda(policy, program.programId)[0],
       point: pricePointPda(product, big(prod.pointCount), program.programId)[0],
       systemProgram: SystemProgram.programId,
     })
@@ -238,6 +240,30 @@ export async function buildUpdateAgent(p: {
       authority,
       merchant,
       policy: agentPolicyPda(merchant, p.agent, program.programId)[0],
+    })
+    .instruction();
+  return toTx(program, authority, ix);
+}
+
+/** Merchant-only: create or update the agent's on-chain exposure cap (AgentBudget). */
+export async function buildSetAgentBudget(p: {
+  program: P;
+  authority: PublicKey;
+  merchant: PublicKey;
+  agent: PublicKey;
+  maxReserved: U64;
+  maxAttestsPerDay: number;
+}): Promise<Transaction> {
+  const { program, authority, merchant } = p;
+  const policy = agentPolicyPda(merchant, p.agent, program.programId)[0];
+  const ix = program.methods
+    .setAgentBudget(bn(p.maxReserved), p.maxAttestsPerDay)
+    .accountsStrict({
+      authority,
+      merchant,
+      policy,
+      budget: agentBudgetPda(policy, program.programId)[0],
+      systemProgram: SystemProgram.programId,
     })
     .instruction();
   return toTx(program, authority, ix);

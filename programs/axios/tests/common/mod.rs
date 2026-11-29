@@ -31,7 +31,7 @@ pub use axios::{errors::AxiosError, state::*};
 pub use ix::{
     AttestPriceArgs, BuyArgs, ClaimArgs, CloseReceiptArgs, ExpireArgs, FundVaultArgs,
     GrantAgentArgs, InitializeMerchantArgs, ListProductArgs, SetClaimDelegateArgs, SetPriceArgs,
-    SetTermsArgs, UpdateAgentArgs, WithdrawAvailableArgs,
+    SetAgentBudgetArgs, SetTermsArgs, UpdateAgentArgs, WithdrawAvailableArgs,
 };
 pub use solana_keypair::Keypair;
 pub use solana_signer::Signer;
@@ -243,6 +243,10 @@ pub fn receipt_pda(product: &Pubkey, buyer: &Pubkey, nonce: u64) -> Pubkey {
 
 pub fn agent_policy_pda(merchant: &Pubkey, agent: &Pubkey) -> Pubkey {
     pda(&[AGENT_SEED, merchant.as_ref(), agent.as_ref()])
+}
+
+pub fn agent_budget_pda(policy: &Pubkey) -> Pubkey {
+    pda(&[BUDGET_SEED, policy.as_ref()])
 }
 
 pub fn fetch<T: AccountDeserialize>(w: &World, pubkey: &Pubkey) -> T {
@@ -720,6 +724,48 @@ pub mod ix {
         sent(run(s, data, accts, a.patch, &[authority]))
     }
 
+    // set_agent_budget
+
+    pub struct SetAgentBudgetArgs<'a> {
+        pub agent: Pubkey,
+        pub max_reserved: u64,
+        pub max_attests_per_day: u32,
+        pub authority: Option<&'a Keypair>,
+        pub merchant: Option<Pubkey>,
+        pub patch: Patch<accounts::SetAgentBudget>,
+    }
+
+    impl SetAgentBudgetArgs<'_> {
+        pub fn new(agent: Pubkey, max_reserved: u64, max_attests_per_day: u32) -> Self {
+            Self {
+                agent,
+                max_reserved,
+                max_attests_per_day,
+                authority: None,
+                merchant: None,
+                patch: None,
+            }
+        }
+    }
+
+    pub fn set_agent_budget(s: &Scenario, a: SetAgentBudgetArgs) -> Tx<Sent> {
+        let authority = a.authority.unwrap_or(&s.authority);
+        let merchant = a.merchant.unwrap_or(s.merchant);
+        let policy = agent_policy_pda(&merchant, &a.agent);
+        let accts = accounts::SetAgentBudget {
+            authority: authority.pubkey(),
+            merchant,
+            policy,
+            budget: agent_budget_pda(&policy),
+            system_program: system_program::ID,
+        };
+        let data = instruction::SetAgentBudget {
+            max_reserved: a.max_reserved,
+            max_attests_per_day: a.max_attests_per_day,
+        };
+        sent(run(s, data, accts, a.patch, &[authority]))
+    }
+
     // list_product
 
     pub struct ListProductArgs<'a> {
@@ -897,6 +943,7 @@ pub mod ix {
             merchant,
             product,
             policy: agent_policy_pda(&merchant, &a.agent.pubkey()),
+            agent_budget: agent_budget_pda(&agent_policy_pda(&merchant, &a.agent.pubkey())),
             point: price_point_pda(&product, p.point_count),
             system_program: system_program::ID,
         };

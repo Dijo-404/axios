@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-// Spec order is frozen: Anchor numbers these 6000..=6017 and the tests match on the codes.
+// Spec order is frozen: Anchor numbers these 6000..=6017 and the tests match on the codes. New codes append only.
 #[error_code]
 pub enum AxiosError {
     #[msg("Signer is not authorized")]
@@ -39,4 +39,8 @@ pub enum AxiosError {
     ExceedsAvailable,
     #[msg("Math overflow")]
     MathOverflow,
+    #[msg("Merchant reserved exceeds the agent's exposure cap")]
+    ExposureCapExceeded,
+    #[msg("Agent daily attestation limit reached")]
+    DailyAttestLimit,
 }
