@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import { BN } from "@anchor-lang/core";
 import { Keypair } from "@solana/web3.js";
 import {
+  capPctToBps,
   cutBps,
   evidenceHex,
   lastClaimSigners,
   positiveAmount,
   roleOf,
+  skuError,
   summarizeEvent,
   toAmountInput,
+  windowMinToSecs,
 } from "./logic";
 
 const big = (n: number | string) => BigInt(n);
@@ -87,5 +90,29 @@ describe("cutBps", () => {
     expect(cutBps("-1")).toBeNull();
     expect(cutBps("101")).toBeNull();
     expect(cutBps("abc")).toBeNull();
+  });
+});
+
+describe("list product inputs", () => {
+  it("skuError: 1..16 UTF-8 bytes", () => {
+    expect(skuError("CAMKIT-02")).toBeNull();
+    expect(skuError("A".repeat(16))).toBeNull();
+    expect(skuError("  ")).toBe("Enter a SKU.");
+    expect(skuError("A".repeat(17))).toMatch("Max 16 bytes");
+    expect(skuError("\u00e9".repeat(9))).toMatch("18"); // 2 bytes each
+  });
+
+  it("capPctToBps: 0.01..50 %", () => {
+    expect(capPctToBps("20")).toBe(2000);
+    expect(capPctToBps("0.01")).toBe(1);
+    expect(capPctToBps("50")).toBe(5000);
+    for (const s of ["", "0", "50.01", "-1", "x"]) expect(capPctToBps(s)).toBeNull();
+  });
+
+  it("windowMinToSecs: 1 min..90 days", () => {
+    expect(windowMinToSecs("10")).toBe(600);
+    expect(windowMinToSecs("1")).toBe(60);
+    expect(windowMinToSecs(String(90 * 1440))).toBe(90 * 86400);
+    for (const s of ["", "0.5", String(90 * 1440 + 1), "x"]) expect(windowMinToSecs(s)).toBeNull();
   });
 });

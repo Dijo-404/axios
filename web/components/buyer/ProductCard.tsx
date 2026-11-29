@@ -11,13 +11,14 @@ import { useProgram } from "@/hooks/useProgram";
 import { fetchPricePoints, toPointLike, type Merchant, type Product } from "@/lib/accounts";
 import { formatTusdc } from "@/lib/format";
 import { maxRebate, type PointLike } from "@/lib/rebate";
-import { MERCHANT, PRODUCT, skuText } from "./common";
+import type { PublicKey } from "@solana/web3.js";
+import { MERCHANT, skuText } from "./common";
 import { useNow } from "./useNow";
 import { PriceSpark } from "./viz/PriceSpark";
 import { ProtectionTimeline } from "./viz/ProtectionTimeline";
 
 /** Product hero: SKU, the price as a big mono number with its history, and the coral guarantee card (the page's signature number). */
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ productKey, product }: { productKey: PublicKey; product: Product }) {
   const program = useProgram();
   const now = useNow();
   const price = BigInt(product.price.toString());
@@ -31,16 +32,15 @@ export function ProductCard({ product }: { product: Product }) {
   const pointCount = product.pointCount.toString();
   const [points, setPoints] = useState<{ list: PointLike[] | null; error: string | null }>({ list: null, error: null });
   useEffect(() => {
-    if (!PRODUCT) return;
     let current = true;
-    fetchPricePoints(program, PRODUCT).then(
+    fetchPricePoints(program, productKey).then(
       (ps) => current && setPoints({ list: ps.map((p) => toPointLike(p.account)), error: null }),
       (e) => current && setPoints((s) => ({ ...s, error: e instanceof Error ? e.message : String(e) })),
     );
     return () => {
       current = false;
     };
-  }, [program, pointCount]);
+  }, [program, productKey, pointCount]);
 
   const secs = now === null ? null : Number(now);
   return (

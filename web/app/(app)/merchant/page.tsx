@@ -11,6 +11,7 @@ import { useFetched } from "@/components/merchant/hooks";
 import { lastClaimSigners } from "@/components/merchant/logic";
 import { PriceControls } from "@/components/merchant/PriceControls";
 import { PriceHistory } from "@/components/merchant/PriceHistory";
+import { AddProduct, ProductList } from "@/components/merchant/Products";
 import { ReceiptsTable } from "@/components/merchant/ReceiptsTable";
 import { SessionKeys } from "@/components/merchant/SessionKeys";
 import { StatCards } from "@/components/merchant/StatCards";
@@ -158,6 +159,13 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
           Delegation
         </h2>
         <SessionKeys program={program} merchant={merchant} signer={signer} />
+      </section>
+      <section id="catalogue" aria-labelledby="catalogue-label" className="mt-4 flex flex-col gap-3">
+        <h2 id="catalogue-label" className="label-mono text-muted">
+          Catalogue
+        </h2>
+        <AddProduct program={program} merchant={merchant} signer={signer} />
+        <ProductList program={program} merchant={merchant} />
       </section>
       <div className="mt-4">
         <VoicePanel />

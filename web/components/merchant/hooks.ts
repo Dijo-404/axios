@@ -60,7 +60,8 @@ export function useFetched<T>(
 }
 
 /** Build then send one transaction. useSendTx toasts send errors; this toasts build errors. */
-export function useRun(): { busy: boolean; run: (build: () => Promise<Transaction>) => Promise<void> } {
+/** `run` resolves true once the transaction confirmed, false on any error. */
+export function useRun(): { busy: boolean; run: (build: () => Promise<Transaction>) => Promise<boolean> } {
   const sendTx = useSendTx();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -69,8 +70,10 @@ export function useRun(): { busy: boolean; run: (build: () => Promise<Transactio
       setBusy(true);
       try {
         await sendTx(await build());
+        return true;
       } catch (e) {
         if (!(e instanceof SendTxError)) toast({ kind: "error", text: e instanceof Error ? e.message : String(e) });
+        return false;
       } finally {
         setBusy(false);
       }
