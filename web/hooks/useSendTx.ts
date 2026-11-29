@@ -5,6 +5,7 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import type { Transaction } from "@solana/web3.js";
 import { useToast } from "@/components/shell/Toast";
 import { txUrl } from "@/lib/explorer";
+import { walletMessage } from "@/lib/wallet-error";
 
 /** Fired on `window` after every landed transaction, `detail: { signature }`. */
 export const REFETCH_EVENT = "axios:refetch";
@@ -40,7 +41,7 @@ function toSendTxError(e: unknown): SendTxError {
   const logs = Array.isArray(err.logs) ? (err.logs as string[]) : undefined;
   const text = [err.message, err.error?.message, ...(logs ?? [])].filter(Boolean).join("\n");
   const errorName = parseErrorName(text);
-  const message = err.error?.message || err.message || "Transaction failed";
+  const message = walletMessage(err.error?.message || err.message || "Transaction failed");
   return new SendTxError(errorName ? `Transaction failed: ${errorName}` : message, {
     logs,
     errorName,
