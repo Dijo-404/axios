@@ -2,7 +2,7 @@
   "expo": {
     "name": "Axios",
     "slug": "axios-seeker",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "axios",
@@ -18,7 +18,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.axios.seeker",
-      "versionCode": 3
+      "versionCode": 4
     },
     "plugins": [
       [

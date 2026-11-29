@@ -8,10 +8,11 @@ import { color, font, radius } from '@/constants/theme'
 import { useReceipts, type ReceiptView } from '@/features/axios'
 import { explorerAddress, explorerTx, formatTusdc, shortKey } from '@/lib/format'
 import { formatError } from '@/utils/format-error'
+import { accountKey } from '@/lib/wallet'
 
 export default function ReceiptsScreen() {
   const { account, connect } = useMobileWallet()
-  const { data, error, isPending, refetch, isRefetching } = useReceipts(account?.address)
+  const { data, error, isPending, refetch, isRefetching } = useReceipts(accountKey(account) ?? undefined)
 
   return (
     <Screen onRefresh={account ? () => void refetch() : undefined} refreshing={isRefetching}>

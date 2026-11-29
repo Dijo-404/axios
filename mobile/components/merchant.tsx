@@ -8,11 +8,12 @@ import { sessionCutHint, sessionLowest, type SessionView } from '@/lib/session'
 import { formatError } from '@/utils/format-error'
 import { TxOutcome, useTx } from './tx-button'
 import { Button, Card, Field, Muted, s } from './ui'
+import { accountKey } from '@/lib/wallet'
 
 /** True when the connected wallet is Merchant.authority, the only wallet the program lets set prices. */
 export function useCanSign(authority: string | null): boolean {
   const { account } = useMobileWallet()
-  return detectRole(account?.address.toBase58() ?? null, authority) === 'merchant'
+  return detectRole(accountKey(account)?.toBase58() ?? null, authority) === 'merchant'
 }
 
 export function ReadOnlyNote({ authority }: { authority: string | null }) {

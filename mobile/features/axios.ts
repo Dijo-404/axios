@@ -19,6 +19,7 @@ import { requestTx } from '@/lib/api'
 import { fetchSession } from '@/lib/session'
 import { base58 } from '@/lib/base58'
 import { claimableNow, type PointLike } from '@/lib/rebate'
+import { accountKey } from '@/lib/wallet'
 
 export function useProduct(key: PublicKey) {
   const { connection } = useMobileWallet()
@@ -51,7 +52,7 @@ export function useMerchant() {
 /** The connected wallet's PriceSession on the demo merchant (null without one), read through the web app. Polls. */
 export function useSession() {
   const { account } = useMobileWallet()
-  const key = account?.address.toBase58()
+  const key = accountKey(account)?.toBase58()
   return useQuery({
     queryKey: ['session', key],
     enabled: !!key,
@@ -129,7 +130,7 @@ export function useServerTx() {
       const { transaction, message } = await requestTx(
         AppConfig.apiBase,
         path,
-        account.address,
+        accountKey(account) ?? account.address,
         AppConfig.programId,
         body,
       )

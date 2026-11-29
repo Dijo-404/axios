@@ -6,6 +6,7 @@ import { Platform } from 'react-native'
 import { newlyClaimable } from '@/lib/alerts'
 import { formatTusdc } from '@/lib/format'
 import { useReceipts } from './axios'
+import { accountKey } from '@/lib/wallet'
 
 const CHANNEL = 'price-drops'
 
@@ -25,7 +26,7 @@ Notifications.setNotificationHandler({
  */
 export function ClaimAlerts() {
   const { account } = useMobileWallet()
-  const { data } = useReceipts(account?.address)
+  const { data } = useReceipts(accountKey(account) ?? undefined)
   const seen = useRef<{ owner: string | undefined; amounts: Map<string, bigint> | null }>({
     owner: undefined,
     amounts: null,
@@ -52,7 +53,7 @@ export function ClaimAlerts() {
   }, [])
 
   useEffect(() => {
-    const owner = account?.address.toBase58()
+    const owner = accountKey(account)?.toBase58()
     if (!data || !owner) return
     // A different wallet starts a new baseline.
     const prev = seen.current.owner === owner ? seen.current.amounts : null

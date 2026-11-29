@@ -11,6 +11,7 @@ import { detectRole, type Role } from '@/lib/role'
 import { formatError } from '@/utils/format-error'
 import { useMerchant } from './axios'
 import { HOME, useRole } from './role'
+import { accountKey } from '@/lib/wallet'
 
 const ROLES: { role: Role; title: string; body: string }[] = [
   {
@@ -56,7 +57,7 @@ function RolePicker({
 }) {
   const { account, connect } = useMobileWallet()
   const merchant = useMerchant()
-  const wallet = account?.address.toBase58() ?? null
+  const wallet = accountKey(account)?.toBase58() ?? null
   const authority = merchant.data?.merchant.authority.toBase58() ?? null
   const detected = detectRole(wallet, authority)
   const [choice, setChoice] = useState<Role | null>(null)
