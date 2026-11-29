@@ -153,9 +153,12 @@ function Dashboard({ merchant, product }: { merchant: PublicKey; product: Public
         <DemoWindowToggle program={program} product={product} account={productAcc} signer={signer} />
         <VaultControls program={program} merchant={merchant} available={available} signer={signer} />
       </div>
-      <div className="mt-4">
+      <section id="delegation" aria-labelledby="delegation-label" className="mt-4 flex flex-col gap-3">
+        <h2 id="delegation-label" className="label-mono text-muted">
+          Delegation
+        </h2>
         <SessionKeys program={program} merchant={merchant} signer={signer} />
-      </div>
+      </section>
       <div className="mt-4">
         <VoicePanel />
       </div>
