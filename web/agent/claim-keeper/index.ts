@@ -11,6 +11,7 @@ import { getReadonlyProgram } from "../../lib/program";
 import type { ReceiptLike } from "../../lib/rebate";
 import { buildClaim } from "../../lib/tx";
 import { explainClaims, finalSweepAt, type ClaimPlan, type DelegatedReceipt, type SkippedReceipt } from "./select";
+import { serverRpcUrl } from "../../lib/rpc";
 
 const SWEEP_MS = 60_000;
 const MAX_TIMEOUT_MS = 2 ** 31 - 1; // larger setTimeout delays fire at once; a later sweep schedules those
@@ -36,7 +37,7 @@ async function main() {
   if (keeperKey !== expected) fail(`CLAIM_KEEPER_KEYPAIR is ${keeperKey} but NEXT_PUBLIC_KEEPER_PUBKEY is ${expected}`);
 
   // 'confirmed' everywhere: onLogs fires at confirmed, and a finalized read may not see the new PricePoint yet.
-  const connection = new Connection(env("NEXT_PUBLIC_RPC_URL"), "confirmed");
+  const connection = new Connection(serverRpcUrl(), "confirmed");
   const program = getReadonlyProgram(connection);
   const merchant = new PublicKey(env("NEXT_PUBLIC_MERCHANT"));
   const m = await fetchMerchant(program, merchant);

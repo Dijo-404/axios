@@ -29,6 +29,7 @@ import { guard, exposureLimits, trace, type ExposureLimits } from './guards';
 import { match, type MatchInput } from './match';
 import { decide, type ChainView } from './policy';
 import { resolveUrl, scrape } from './scrape';
+import { serverRpcUrl } from "../../lib/rpc";
 
 export interface TickDeps {
   entries: WatchEntry[];
@@ -143,7 +144,7 @@ export async function runTick(deps: Partial<TickDeps> = {}): Promise<RunsRespons
     const secondMatcher = deps.secondMatcher ?? ((input, t) => match(input, t, { variant: 'second' }));
     const limits = exposureLimits();
 
-    const connection = new Connection(env('NEXT_PUBLIC_RPC_URL'), 'confirmed');
+    const connection = new Connection(serverRpcUrl(), 'confirmed');
     const program = getReadonlyProgram(connection);
     const merchant = new PublicKey(env('NEXT_PUBLIC_MERCHANT')); // the Merchant PDA (D7)
     const agent = loadAgentKeypair();

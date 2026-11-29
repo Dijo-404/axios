@@ -2,8 +2,9 @@
 import { Connection, PublicKey } from "@solana/web3.js";
 import { fetchMerchant, fetchProduct } from "../accounts";
 import { getReadonlyProgram } from "../program";
+import { serverRpcUrl } from "@/lib/rpc";
 
-const program = () => getReadonlyProgram(new Connection(process.env.NEXT_PUBLIC_RPC_URL ?? "", "confirmed"));
+const program = () => getReadonlyProgram(new Connection(serverRpcUrl(), "confirmed"));
 
 /** Merchant.authority of NEXT_PUBLIC_MERCHANT (the Merchant PDA, D7). Throws when it cannot be read. */
 export async function merchantAuthority(): Promise<PublicKey> {

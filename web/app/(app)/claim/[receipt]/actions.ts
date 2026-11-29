@@ -3,11 +3,12 @@
 // Server Functions for the /claim page. Anchor stays on the server: its browser build has a
 // `require("fs")` that Turbopack cannot resolve for client bundles without a next.config alias.
 
-import { clusterApiUrl, Connection, PublicKey } from "@solana/web3.js";
+import { Connection, PublicKey } from "@solana/web3.js";
 import { fetchMerchant, fetchPricePoints, toPointLike, toReceiptLike } from "@/lib/accounts";
 import { getReadonlyProgram } from "@/lib/program";
 import type { PointLike, ReceiptLike } from "@/lib/rebate";
 import { buildClaim, serializeTx } from "@/lib/tx";
+import { serverRpcUrl } from "@/lib/rpc";
 
 export type ClaimData = {
   receipt: ReceiptLike;
@@ -18,7 +19,7 @@ export type ClaimData = {
 };
 
 const program = () =>
-  getReadonlyProgram(new Connection(process.env.NEXT_PUBLIC_RPC_URL || clusterApiUrl("devnet"), "confirmed"));
+  getReadonlyProgram(new Connection(serverRpcUrl(), "confirmed"));
 
 /** Receipt, its product's points and the merchant's grace, or null when the receipt does not exist. */
 export async function readClaim(receipt: string): Promise<ClaimData | null> {

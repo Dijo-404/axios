@@ -1,8 +1,9 @@
-import { clusterApiUrl, Connection, PublicKey } from "@solana/web3.js";
+import { Connection, PublicKey } from "@solana/web3.js";
 import { fetchMerchant, fetchProduct } from "../../../../lib/accounts";
 import { formatTusdc } from "../../../../lib/format";
 import { getReadonlyProgram } from "../../../../lib/program";
 import { buildSetPrice, serializeTx } from "../../../../lib/tx";
+import { serverRpcUrl } from "../../../../lib/rpc";
 
 // Transaction request for the Seeker app's merchant mode: body { account, price } -> unsigned set_price.
 // No `runtime` / `dynamic` exports: next.config enables cacheComponents, which removes both (Next 16).
@@ -47,7 +48,7 @@ export async function POST(req: Request): Promise<Response> {
     if (!merchantKey || !productKey) return fail("Set NEXT_PUBLIC_MERCHANT and NEXT_PUBLIC_PRODUCT", 500);
 
     const program = getReadonlyProgram(
-      new Connection(process.env.NEXT_PUBLIC_RPC_URL || clusterApiUrl("devnet"), "confirmed"),
+      new Connection(serverRpcUrl(), "confirmed"),
     );
     // Read-only checks so a wallet never gets a transaction the program will reject.
     // shortcut: an RPC failure here also maps to 404, as in /api/pay; split it out if wallets surface the wrong error.
