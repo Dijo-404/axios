@@ -40,8 +40,8 @@
 
 <table>
 <tr>
-<td width="33%" valign="top"><a href="https://youtu.be/aB45yMEcIW4"><img src="docs/media/readme/poster-demo.jpg" alt="Watch the demo (1:53)"></a><br><b>Demo, 1:53.</b> One take on the live site. Every transaction in it ran on devnet.</td>
-<td width="33%" valign="top"><a href="https://youtu.be/mcD0DUY5hBI"><img src="docs/media/readme/poster-pitch.jpg" alt="Watch the pitch (1:20)"></a><br><b>Pitch, 1:20.</b> The problem, why Solana, and what is live.</td>
+<td width="33%" valign="top"><a href="https://youtu.be/_5uCYreOlqg"><img src="docs/media/readme/poster-demo.jpg" alt="Watch the demo (1:59)"></a><br><b>Demo, 1:53.</b> One take on the live site. Every transaction in it ran on devnet.</td>
+<td width="33%" valign="top"><a href="https://youtu.be/zuMiuVkTH28"><img src="docs/media/readme/poster-pitch.jpg" alt="Watch the pitch (1:25)"></a><br><b>Pitch, 1:20.</b> The problem, why Solana, and what is live.</td>
 <td width="33%" valign="top"><a href="https://youtu.be/ktNfiwRnIEk"><img src="docs/media/readme/poster-seeker.jpg" alt="Watch Axios on a real phone (1:05)"></a><br><b>Android, 1:05.</b> A real phone: Mobile Wallet Adapter, Phantom signs a devnet buy.</td>
 </tr>
 </table>
@@ -50,7 +50,7 @@
 
 No install, no wallet:
 
-1. **Watch the [demo](https://youtu.be/aB45yMEcIW4).** Every signature in it is linked in [Proof](#proof).
+1. **Watch the [demo](https://youtu.be/_5uCYreOlqg).** Every signature in it is linked in [Proof](#proof).
 2. **Open the [merchant dashboard](https://axios-xi-seven.vercel.app/merchant).** It is read-only without the merchant wallet. The vault, the reserve, the price history and the activity feed load live from devnet.
 3. **Check the guarantee on Explorer.** The buyer's [claim of 4 tUSDC](https://explorer.solana.com/tx/61D3zkwuiPiZjVNXwiKrpWUs1MMkwCRMzNojrKkWfLN7xWt41XcyWD2jc16oF36s34foJPA7z64GNfAeYiTGodDd?cluster=devnet), then a [second claim the program refused](https://explorer.solana.com/tx/61QWrPVS6uykcJ32hyJbWM16hju2vczSKCPAXUK8QMko37EcaBkGqfj7GCoDgcdSMx1ocoaBWQ7CK8BhzGCZeVmu?cluster=devnet). Its log says `Error Code: NotOpen`.
 4. **Run the program tests:** `anchor build && AXIOS_NO_SKIP=1 cargo test -p axios`. 63 pass, none skipped. No validator is needed.
@@ -173,13 +173,13 @@ A compromised API therefore can't slip in a transfer, a fee drain or a different
 
 | Track | Status | Video | Where to look |
 | --- | --- | --- | --- |
-| [Solana Best App Overall](#solana-best-app-overall) | ✅ All requirements met | [Demo, 1:53](https://youtu.be/aB45yMEcIW4) | [`programs/axios`](programs/axios/src/lib.rs) |
-| [Best DeFi App on Solana](#best-defi-app-on-solana) | ✅ Met | [Buy at 0:09](https://youtu.be/aB45yMEcIW4?t=9) | [`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts) |
-| [Best Agentic App on Solana](#best-agentic-app-on-solana) | ✅ Met | [Agents at 1:00](https://youtu.be/aB45yMEcIW4?t=60) | [`web/agent/`](web/agent/) |
-| [Firecrawl](#firecrawl) | ✅ Met | [Market Watch at 1:00](https://youtu.be/aB45yMEcIW4?t=60) | [`scrape.ts`](web/agent/market-watch/scrape.ts) |
-| [Supabase](#supabase) | ✅ Met | [Market Watch at 1:00](https://youtu.be/aB45yMEcIW4?t=60) | [`log.ts`](web/agent/log.ts) |
-| [Pollar (Payments)](#pollar-payments) | ✅ Met, with a devnet purchase signed through Pollar | [Ways to pay at 1:30](https://youtu.be/aB45yMEcIW4?t=90) | [Pay with Pollar](#pay-with-pollar) |
-| [ElevenLabs](#elevenlabs) | ✅ Met | [Voice console at 0:22](https://youtu.be/aB45yMEcIW4?t=22) | [Voice console](#voice-console) |
+| [Solana Best App Overall](#solana-best-app-overall) | ✅ All requirements met | [Demo, 1:59](https://youtu.be/_5uCYreOlqg) | [`programs/axios`](programs/axios/src/lib.rs) |
+| [Best DeFi App on Solana](#best-defi-app-on-solana) | ✅ Met | [Buy at 0:09](https://youtu.be/_5uCYreOlqg?t=9) | [`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts) |
+| [Best Agentic App on Solana](#best-agentic-app-on-solana) | ✅ Met | [Agents at 0:58](https://youtu.be/_5uCYreOlqg?t=58) | [`web/agent/`](web/agent/) |
+| [Firecrawl](#firecrawl) | ✅ Met | [Market Watch at 0:58](https://youtu.be/_5uCYreOlqg?t=58) | [`scrape.ts`](web/agent/market-watch/scrape.ts) |
+| [Supabase](#supabase) | ✅ Met | [Market Watch at 0:58](https://youtu.be/_5uCYreOlqg?t=58) | [`log.ts`](web/agent/log.ts) |
+| [Pollar (Payments)](#pollar-payments) | ✅ Met, with a devnet purchase signed through Pollar | [Ways to pay at 1:45](https://youtu.be/_5uCYreOlqg?t=105) | [Pay with Pollar](#pay-with-pollar) |
+| [ElevenLabs](#elevenlabs) | ✅ Met | [Voice console at 0:22](https://youtu.be/_5uCYreOlqg?t=22) | [Voice console](#voice-console) |
 | [Solana Mobile Seeker](#solana-mobile-seeker) | ✅ Met, plus the SGT bonus | [Android, 1:05](https://youtu.be/ktNfiwRnIEk) | [Seeker app](#seeker-app-android) |
 
 The requirements below are each track's qualification requirements from the Dev3pack dashboard. Paste-ready form text for every track is in [docs/SUBMISSION.md](docs/SUBMISSION.md#tracks-to-enter).
@@ -189,14 +189,14 @@ The requirements below are each track's qualification requirements from the Dev3
 - [x] A unique Rust program deployed to devnet: [`9kNqDvSt…DeWT`](https://explorer.solana.com/address/9kNqDvStLdsQFWhFXwky84U4Dz53ongKeXzB9P8jDeWT?cluster=devnet), Anchor 1.2.2, 18 instructions, 83 tests.
 - [x] Contract addresses in the README: [Devnet deployment](#devnet-deployment).
 - [x] A public repo with a README and setup steps: [Run it from source](#run-it-from-source).
-- [x] A demo video under 3:00: [1:53](https://youtu.be/aB45yMEcIW4).
+- [x] A demo video under 3:00: [1:59](https://youtu.be/_5uCYreOlqg).
 - [x] A live demo link: https://axios-xi-seven.vercel.app.
 - [x] Bonus, considerable use of Solana libraries and SDKs: Anchor, `@solana/web3.js`, SPL Token, Wallet Adapter, Solana Pay transaction requests, Solana Actions (Blinks), Mobile Wallet Adapter and `@solana/kit`.
 
 ### Best DeFi App on Solana
 
 - [x] A checkout flow with Solana Pay or SPL stablecoins. Every checkout pays tUSDC, a 6-decimal classic SPL token, and ends in the program's `buy`. That instruction pays the merchant and locks the maximum rebate in an on-chain vault in the same transaction. The site, the Solana Pay QR ([`/api/pay/[product]`](web/app/api/pay/%5Bproduct%5D/route.ts)), Pollar and the Android app all build it with [`tx.ts`](web/lib/tx.ts).
-- Seen in the [demo at 0:09](https://youtu.be/aB45yMEcIW4?t=9): the [buy tx](https://explorer.solana.com/tx/3T4r6YoLnPcqRkpMSmH9emcfZA1gNNgub1DRhVK9NjtR9a6Bqvwmk9RCZDyU4FqafMaguz57wfqnEbTagvEcHwDo?cluster=devnet) and the reserve rising from 8 to 12.
+- Seen in the [demo at 0:09](https://youtu.be/_5uCYreOlqg?t=9): the [buy tx](https://explorer.solana.com/tx/3T4r6YoLnPcqRkpMSmH9emcfZA1gNNgub1DRhVK9NjtR9a6Bqvwmk9RCZDyU4FqafMaguz57wfqnEbTagvEcHwDo?cluster=devnet) and the reserve rising from 8 to 12.
 
 ### Best Agentic App on Solana
 
@@ -205,7 +205,7 @@ The requirements below are each track's qualification requirements from the Dev3
 - [x] Confirmation before signing. A competitor's price only becomes a proposal with its exact rebate cost, and the merchant approves it and signs `set_price` with their own wallet.
 - [x] A natural-language interface with confirmation before signing: the [voice console](#voice-console).
 - [x] Verifiable AI. Each attestation stores the sha256 of the scraped evidence in its on-chain `PricePoint`, and the evidence JSON is public in Supabase, so anyone can hash it and compare.
-- [x] Agent scene in the video, [at 1:00](https://youtu.be/aB45yMEcIW4?t=60). Run now, the proposal "4.00 across 1 open receipt", Approve ([`set_price 15`](https://explorer.solana.com/tx/5FRb5JG9wptkD6royze1dX28N2UQy1UHzdbWnMqh2KA51HVFDwQwxi8iXRfgHSD4pDndrtydqQ1VTrxnLinZDrdy?cluster=devnet)), then Claim Keeper's [claim for buyer 2](https://explorer.solana.com/tx/3XsJsubMUPPn7Vy8Kwe7PdqN3jyEJDZkEyVFNBHsKN8AsEF67QWDsb6ULSjX1NpxPxEyPudkBgsEEqSLBeyKr6wD?cluster=devnet). The keeper signs and pays the fee, and the 4 goes to the buyer.
+- [x] Agent scene in the video, [at 0:58](https://youtu.be/_5uCYreOlqg?t=58). Run now, the proposal "4.00 across 1 open receipt", Approve ([`set_price 15`](https://explorer.solana.com/tx/5FRb5JG9wptkD6royze1dX28N2UQy1UHzdbWnMqh2KA51HVFDwQwxi8iXRfgHSD4pDndrtydqQ1VTrxnLinZDrdy?cluster=devnet)), then Claim Keeper's [claim for buyer 2](https://explorer.solana.com/tx/3XsJsubMUPPn7Vy8Kwe7PdqN3jyEJDZkEyVFNBHsKN8AsEF67QWDsb6ULSjX1NpxPxEyPudkBgsEEqSLBeyKr6wD?cluster=devnet). The keeper signs and pays the fee, and the 4 goes to the buyer.
 
 - [x] Layered guardrails, evals and an MCP server for other agents: an injection scan, a second-opinion gate, an exposure circuit breaker, a 32-case eval (100%, 10/10 injections resisted) and [`mcp/`](mcp/). See [Agent safety, evals and MCP](#agent-safety-evals-and-mcp).
 
@@ -229,13 +229,13 @@ Code: [`0001_agent_runs.sql`](supabase/migrations/0001_agent_runs.sql) · [`log.
 
 - [x] The Pollar SDK: `@pollar/react`, `@pollar/core` and `@pollar/solana-wallet-standard-adapter` 0.12.0.
 - [x] A README explaining the idea, the user flow and the Pollar integration: [Pay with Pollar](#pay-with-pollar).
-- [x] A demo video of 2:00 max: [1:53](https://youtu.be/aB45yMEcIW4?t=90). The Pollar login modal appears at 1:30.
+- [x] A demo video of 2:00 max: [1:59](https://youtu.be/_5uCYreOlqg?t=105). The Pollar login modal appears at 1:45.
 - [x] A real purchase through Pollar on devnet (29 Nov): Sign In With Solana with Phantom, then `signSolanaTransaction` signed the program's `buy`. [`QCHNoyPH…`](https://explorer.solana.com/tx/QCHNoyPHDrJ5B5EgZqeDDu16xEGGZ1dAHrgpiD92syYNMedYstsNZC7GUzjmojcPbf6GvreCtnsKcBmyvyCBcWB?cluster=devnet) moved 15 tUSDC from the buyer to the store and created a Receipt with 3 reserved. The video's buy uses the site's Buy button, which builds the same transaction.
 
 ### ElevenLabs
 
 - [x] The ElevenLabs API in the build. Text-to-speech (`/v1/text-to-speech`, `eleven_flash_v2_5`) speaks the voice console's confirmation and reads Market Watch proposals aloud. It runs server-side, so the key never reaches the browser.
-- [x] Live on production, tested 28 Nov in Chrome with Phantom. See the [voice console in the demo at 0:22](https://youtu.be/aB45yMEcIW4?t=22). The narration of all three videos is ElevenLabs text-to-speech too.
+- [x] Live on production, tested 28 Nov in Chrome with Phantom. See the [voice console in the demo at 0:22](https://youtu.be/_5uCYreOlqg?t=22). The narration of all three videos is ElevenLabs text-to-speech too.
 
 Code: [`tts.ts`](web/lib/voice/tts.ts) · [`speak/route.ts`](web/app/api/voice/speak/route.ts) · [`VoicePanel.tsx`](web/components/voice/VoicePanel.tsx)
 
@@ -264,7 +264,7 @@ Setup: [deploy](https://explorer.solana.com/tx/2ARUGgfYUpLHPQsAV3B5cTjKWPRYLzKFN
 
 ### The demo, transaction by transaction
 
-The devnet take of 28 Nov, in the order the [demo](https://youtu.be/aB45yMEcIW4) shows it.
+The devnet take of 28 Nov, in the order the [demo](https://youtu.be/_5uCYreOlqg) shows it.
 
 | # | What happened | Instruction | Tx |
 | --- | --- | --- | --- |
