@@ -71,12 +71,22 @@ export const Proposal = z.object({
 });
 export type Proposal = z.infer<typeof Proposal>;
 
+/** One safety check in a run's trace. skip = the check did not apply to this run. */
+export const Guardrail = z.object({
+  id: z.enum(['injection', 'confidence', 'second_opinion', 'exposure', 'floor', 'cooldown', 'policy']),
+  label: z.string(),
+  status: z.enum(['pass', 'fail', 'skip']),
+  detail: z.string(),
+});
+export type Guardrail = z.infer<typeof Guardrail>;
+
 export const Decision = z.object({
   action: Action,
   reasons: z.array(z.string()),
   proposal: Proposal.optional(),              // set only when action = 'propose'
   observed_base_units: BaseUnits.optional(),  // the code-computed value (D24), set for attest and propose
   match: Match.optional(),                    // the LLM verdict, kept so the run log shows the model output
+  guardrails: z.array(Guardrail).optional(),  // every safety check of the run; absent on rows from before the guardrails
 });
 export type Decision = z.infer<typeof Decision>;
 

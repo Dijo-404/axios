@@ -1,6 +1,6 @@
 import { formatTusdc } from '../../lib/format';
 import { attestFloor, rebateCost, type PointLike, type ReceiptLike } from '../../lib/rebate';
-import type { Decision, Listing, Match, WatchEntry } from '../types';
+import type { Decision, Listing, Match, Proposal, WatchEntry } from '../types';
 
 // Pure: no env, no network, no clock. Time arrives as chain.now.
 
@@ -14,11 +14,29 @@ export interface ChainView {
   points: PointLike[]; // every PricePoint of the product
   receipts: ReceiptLike[]; // the product's receipts (any status)
   now: bigint; // unix seconds
+  available?: bigint; // vault balance minus merchant.reserved, base units; unset = unknown (the exposure breaker fails closed)
 }
 
 /** Major units to base units (6 decimals), exact via the toFixed(6) string, never price * 1e6 (8.2 * 1e6 = 8199999.999…). */
 export function toBaseUnits(price: number): bigint {
   return BigInt(price.toFixed(6).replace('.', ''));
+}
+
+/** Rebate cost of cutting the checkout price to `observed`, across the open receipts. */
+export function exposureOf(observed: bigint, chain: ChainView) {
+  return rebateCost(observed, chain.receipts.filter((r) => r.status === 'open'), chain.now);
+}
+
+/** The price cut the merchant signs on: new price = observed, with its rebate cost. */
+export function proposalOf(listing: Listing, match: Match, observed: bigint, chain: ChainView): Proposal {
+  const { cost, receiptsAffected } = exposureOf(observed, chain);
+  const at = formatTusdc(observed);
+  // Scraped text is untrusted: JSON-quote and cap it so it cannot forge the cost sentence the merchant signs on.
+  const q = (s: string) => JSON.stringify(s.slice(0, 120));
+  const rationale =
+    `${q(listing.seller)} lists ${q(listing.title)} at ${at}; same item (confidence ${match.confidence.toFixed(2)}). ` +
+    `Cutting to ${at} costs ${formatTusdc(cost)} tUSDC across ${receiptsAffected} open receipt${receiptsAffected === 1 ? '' : 's'}.`;
+  return { new_price: Number(observed), exposure: Number(cost), receipts_affected: receiptsAffected, rationale };
 }
 
 export function decide(entry: WatchEntry, listing: Listing, match: Match | null, chain: ChainView): Decision {
@@ -53,15 +71,8 @@ export function decide(entry: WatchEntry, listing: Listing, match: Match | null,
 
   // A competitor never attests: branch on kind before any attest check.
   if (entry.kind === 'competitor') {
-    const open = chain.receipts.filter((r) => r.status === 'open');
-    const { cost, receiptsAffected } = rebateCost(observed, open, chain.now);
-    // Scraped text is untrusted: JSON-quote and cap it so it cannot forge the cost sentence the merchant signs on.
-    const q = (s: string) => JSON.stringify(s.slice(0, 120));
-    const rationale =
-      `${q(listing.seller)} lists ${q(listing.title)} at ${at}; same item (confidence ${match.confidence.toFixed(2)}). ` +
-      `Cutting to ${at} costs ${formatTusdc(cost)} tUSDC across ${receiptsAffected} open receipt${receiptsAffected === 1 ? '' : 's'}.`;
     return done('propose', [`competitor listing, same item, ${at} below checkout ${formatTusdc(chain.price)}`], {
-      proposal: { new_price: Number(observed), exposure: Number(cost), receipts_affected: receiptsAffected, rationale },
+      proposal: proposalOf(listing, match, observed, chain),
     });
   }
 
