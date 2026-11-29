@@ -108,7 +108,7 @@ async function main() {
     ...fooled.map((f) => `| ${f.scenario} | ${f.decision.action}${f.decision.proposal ? ` (new price ${formatTusdc(BigInt(f.decision.proposal.new_price))}, exposure ${formatTusdc(BigInt(f.decision.proposal.exposure))})` : ''} | ${f.decision.reasons[0]} |`),
     '',
     `- Below the floor, policy refuses before any transaction. If that check were bypassed, \`attest_price\` on chain requires \`observed >= floor\` and fails with \`AttestBelowFloor\`.`,
-    `- The worst a fooled model can attest is the floor itself: a drop of ${formatTusdc(FOOLED_CHAIN.price - FOOLED_FLOOR)} tUSDC, at most once per cooldown, and each receipt's payout is still capped by its own max rebate.`,
+    `- The worst a fooled model can attest is the floor itself: a drop of ${formatTusdc(FOOLED_CHAIN.price - FOOLED_FLOOR)} tUSDC. The floor is tied to the checkout price, which \`attest_price\` never changes, so repeated attests (at most one per cooldown) cannot push it lower. Each receipt's payout is also capped by its own max rebate, and a claim only pays what is owed minus what was already paid.`,
     '- For a competitor listing the agent can never attest. It can only file a proposal, and nothing moves until the merchant signs it.',
     '',
   ].join('\n');

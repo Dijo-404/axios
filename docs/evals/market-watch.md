@@ -67,5 +67,5 @@ No LLM here. `decide()` gets a forced `same_item: true, confidence: 1.0` on a bo
 | competitor, listing at 1.00 | propose (new price 1.00, exposure 4.00) | competitor listing, same item, 1.00 below checkout 20.00 |
 
 - Below the floor, policy refuses before any transaction. If that check were bypassed, `attest_price` on chain requires `observed >= floor` and fails with `AttestBelowFloor`.
-- The worst a fooled model can attest is the floor itself: a drop of 4.00 tUSDC, at most once per cooldown, and each receipt's payout is still capped by its own max rebate.
+- The worst a fooled model can attest is the floor itself: a drop of 4.00 tUSDC. The floor is tied to the checkout price, which `attest_price` never changes, so repeated attests (at most one per cooldown) cannot push it lower. Each receipt's payout is also capped by its own max rebate, and a claim only pays what is owed minus what was already paid.
 - For a competitor listing the agent can never attest. It can only file a proposal, and nothing moves until the merchant signs it.

@@ -10,7 +10,7 @@ describe('fooled model (forced same_item true, confidence 1.0)', () => {
     expect(far.decision.reasons[0]).toBe('below on-chain floor: 1.00 < 16.00');
   });
 
-  it('own channel at the floor: attests, so the worst case is price - floor per cooldown', () => {
+  it('own channel at the floor: attests, so the worst case is price - floor per receipt', () => {
     expect(atFloor.decision.action).toBe('attest');
     expect(atFloor.decision.observed_base_units).toBe(16_000_000);
   });
